@@ -16,7 +16,11 @@
   "devDependencies": {
     "@playwright/test": "^1.66.0",
     "@tailwindcss/vite": "^4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "tailwindcss": "^4",
-    "vite": "^7"
+    "typescript": "^5.9.3",
+    "vite": "^7",
+    "vitest": "^4.1.12"
   }
 }

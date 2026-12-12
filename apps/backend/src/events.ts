@@ -23,6 +23,7 @@ const creation = fields.extend({
 const edits = fields.partial().refine(data => Object.keys(data).length > 0)
 const numeric = z.string().regex(/^\d+$/).transform(Number).pipe(integer)
 const filters = z.strictObject({
+  upcoming: z.literal('true').optional(),
   q: text.optional(), category: text.toLowerCase().optional(),
   from: date.optional(), to: date.optional(),
   minPriceMinor: numeric.optional(), maxPriceMinor: numeric.optional(),
@@ -86,9 +87,10 @@ export class EventsController {
   private async search(params: z.infer<typeof filters>) {
     const { q, category, from, to, minPriceMinor, maxPriceMinor, limit, cursor, sort } = params
     const match = { contains: q?.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' as const }
+    const lower = params.upcoming && (!from || from.getTime() < Date.now()) ? new Date() : from
     const rows = await this.db.event.findMany({
       where: {
-        deletedAt: null, category, startsAt: { gte: from, lt: to },
+        deletedAt: null, category, startsAt: { gte: lower, lt: to },
         ticketPriceMinor: { gte: minPriceMinor, lte: maxPriceMinor },
         OR: q ? [{ name: match }, { venue: match }, { eventCode: match }] : undefined,
         AND: cursor !== undefined ? after(cursor, sort) : undefined
@@ -103,6 +105,14 @@ export class EventsController {
       nextCursor = Buffer.from(JSON.stringify({ sort, id, startsAt, ticketPriceMinor })).toString('base64url')
     }
     return { items, nextCursor }
+  }
+
+  @Get('bounds')
+  bounds() {
+    return this.cache.read('bounds', async () => {
+      const result = await this.db.event.aggregate({ where: { deletedAt: null }, _max: { ticketPriceMinor: true } })
+      return { maxPriceMinor: result._max.ticketPriceMinor ?? 0 }
+    })
   }
 
   @Get(':id')

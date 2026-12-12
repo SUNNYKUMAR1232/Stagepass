@@ -17,5 +17,10 @@
     "dev": "npm run dev -w frontend",
     "api": "npm start -w backend",
     "db": "npm run db -w backend"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.5",
+    "prettier": "^3.10.2",
+    "typescript-eslint": "^8.75.0"
   }
 }

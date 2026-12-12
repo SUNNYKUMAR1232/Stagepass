@@ -13,6 +13,7 @@ const request = z.object({
 })
 
 const page = z.strictObject({
+  status: z.enum(['CONFIRMED', 'CANCELLED']).optional(),
   limit: z.string().regex(/^\d+$/).transform(Number).pipe(z.int().min(1).max(100)).default(20),
   cursor: z.string().max(256).optional()
 })
@@ -33,20 +34,28 @@ export class BookingService {
   constructor(private db: Database) {}
 
   async summary() {
-    const totals = await this.db.booking.aggregate({
-      where: { status: 'CONFIRMED' }, _count: true, _sum: { totalPriceMinor: true }
-    })
-    return { confirmedBookings: totals._count, grossMinor: String(totals._sum.totalPriceMinor ?? 0) }
+    const [totals, inventory] = await this.db.$transaction([
+      this.db.booking.aggregate({
+        where: { status: 'CONFIRMED' }, _count: true, _sum: { totalPriceMinor: true }
+      }),
+      this.db.eventInventory.aggregate({
+        where: { event: { deletedAt: null } }, _count: true, _sum: { availableSeats: true }
+      })
+    ], { isolationLevel: 'RepeatableRead' })
+    return { confirmedBookings: totals._count, grossMinor: String(totals._sum.totalPriceMinor ?? 0),
+      totalEvents: inventory._count, availableSeats: inventory._sum.availableSeats ?? 0 }
   }
 
   async history(userId: string, query: unknown) {
     const input = page.safeParse(query)
     if (!input.success) throw new BadRequestException('Invalid pagination')
-    const { limit, cursor } = input.data
+    const { limit, cursor, status } = input.data
     const after = cursor === undefined ? null : decodeCursor(cursor)
-    const rows = await this.db.booking.findMany({
+    const [total, rows] = await this.db.$transaction([
+      this.db.booking.count({ where: { userId } }),
+      this.db.booking.findMany({
       where: {
-        userId,
+        userId, status,
         OR: after ? [
           { bookedAt: { lt: after.bookedAt } },
           { bookedAt: after.bookedAt, id: { gt: after.id } }
@@ -57,7 +66,7 @@ export class BookingService {
       include: { event: { select: {
         name: true, eventCode: true, startsAt: true, venue: true, category: true, deletedAt: true
       } } }
-    })
+    })], { isolationLevel: 'RepeatableRead' })
     const items = rows.slice(0, limit).map(row => ({
       ...row, totalPriceMinor: row.totalPriceMinor.toString()
     }))
@@ -65,7 +74,7 @@ export class BookingService {
     const nextCursor = rows.length > limit && last
       ? Buffer.from(JSON.stringify({ bookedAt: last.bookedAt, id: last.id })).toString('base64url')
       : null
-    return { items, nextCursor }
+    return { items, nextCursor, total }
   }
 
   cancel(userId: string, id: string) {

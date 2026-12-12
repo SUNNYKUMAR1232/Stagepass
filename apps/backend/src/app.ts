@@ -9,6 +9,7 @@ import { AuthController, AccessGuard, AdminGuard } from './auth'
 import cookie from '@fastify/cookie'
 import rateLimit from '@fastify/rate-limit'
 import { randomUUID } from 'node:crypto'
+import { exposeContract } from './openapi'
 import { bucket, CatalogCache, MetricsController, Telemetry } from './operations'
 export { Database }
 
@@ -55,5 +56,6 @@ export async function createApp() {
     logger: process.env.NODE_ENV === 'test' ? false : undefined
   })
   app.get(Telemetry).attach(server, app.get(CatalogCache))
+  exposeContract(app)
   return app
 }
