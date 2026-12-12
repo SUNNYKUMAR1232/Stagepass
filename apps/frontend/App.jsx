@@ -747,6 +747,30 @@ function TabsTrigger({ active, onClick, className = '', children }) {
 function Dialog({ open, onClose, title, description, children, footer, maxWidth = 'max-w-md' }) {
   const { gsap } = useGsap();
   const panelRef = useRef(null);
+  const titleId = React.useId()
+
+  useEffect(() => {
+    if (!open) return
+    const previous = document.activeElement
+    const panel = panelRef.current
+    const controls = () => [...panel.querySelectorAll('button:enabled,input:enabled,select:enabled,a[href],textarea:enabled')]
+    controls()[0]?.focus()
+    function contain(event) {
+      if (event.key !== 'Tab') return
+      const items = controls()
+      const first = items[0], last = items.at(-1)
+      if (!panel.contains(document.activeElement) ||
+          document.activeElement === (event.shiftKey ? first : last)) {
+        event.preventDefault()
+        ;(event.shiftKey ? last : first)?.focus()
+      }
+    }
+    document.addEventListener('keydown', contain)
+    return () => {
+      document.removeEventListener('keydown', contain)
+      previous?.focus()
+    }
+  }, [open])
 
   useEffect(() => {
     if (!open) return;
@@ -776,6 +800,7 @@ function Dialog({ open, onClose, title, description, children, footer, maxWidth 
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm"
       onClick={onClose}
       role="dialog"
+      aria-labelledby={titleId}
       aria-modal="true"
     >
       <div
@@ -788,7 +813,7 @@ function Dialog({ open, onClose, title, description, children, footer, maxWidth 
       >
         <div className="flex items-start justify-between gap-4 p-5 pb-3 border-b border-zinc-200 dark:border-zinc-800">
           <div>
-            <h3 className="text-base font-semibold tracking-tight">{title}</h3>
+            <h3 id={titleId} className="text-base font-semibold tracking-tight">{title}</h3>
             {description && (
               <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{description}</p>
             )}
@@ -1089,6 +1114,7 @@ function FilterDock({ filters, onChange, onReset, maxAvailablePrice, resultCount
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
           <Input
+            aria-label="Search events"
             value={filters.query}
             onChange={(e) => onChange({ ...filters, query: e.target.value })}
             placeholder="Search by event name, venue, or code (e.g., STG-2026)..."
@@ -1120,8 +1146,8 @@ function FilterDock({ filters, onChange, onReset, maxAvailablePrice, resultCount
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 pt-2 border-t border-zinc-200/70 dark:border-zinc-800/80 items-end">
         <div className="lg:col-span-3 space-y-1">
-          <Label>From Date</Label>
-          <Input
+          <Label htmlFor="field-from-date">From Date</Label>
+          <Input id="field-from-date"
             type="date"
             value={filters.dateFrom}
             onChange={(e) => onChange({ ...filters, dateFrom: e.target.value })}
@@ -1129,8 +1155,8 @@ function FilterDock({ filters, onChange, onReset, maxAvailablePrice, resultCount
         </div>
 
         <div className="lg:col-span-3 space-y-1">
-          <Label>To Date</Label>
-          <Input
+          <Label htmlFor="field-to-date">To Date</Label>
+          <Input id="field-to-date"
             type="date"
             value={filters.dateTo}
             onChange={(e) => onChange({ ...filters, dateTo: e.target.value })}
@@ -1139,12 +1165,12 @@ function FilterDock({ filters, onChange, onReset, maxAvailablePrice, resultCount
 
         <div className="lg:col-span-4 space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <Label>Max Ticket Price</Label>
+            <Label htmlFor="field-max-ticket-price">Max Ticket Price</Label>
             <span className="font-mono font-semibold tabular-nums">
               {formatPrice(filters.maxPrice)}
             </span>
           </div>
-          <input
+          <input id="field-max-ticket-price"
             type="range"
             min={0}
             max={maxAvailablePrice}
@@ -1799,6 +1825,7 @@ function BookingModal({ event, onClose, onConfirm }) {
                 setError('');
                 setTickets((t) => Math.max(1, t - 1));
               }}
+              aria-label="Remove one pass"
               disabled={tickets <= 1}
             >
               <Minus className="h-3.5 w-3.5" />
@@ -1811,6 +1838,7 @@ function BookingModal({ event, onClose, onConfirm }) {
                 setError('');
                 setTickets((t) => Math.min(event.seatsAvailable, t + 1));
               }}
+              aria-label="Add one pass"
               disabled={tickets >= event.seatsAvailable}
             >
               <Plus className="h-3.5 w-3.5" />
@@ -1875,8 +1903,8 @@ function AuthModal({ open, onClose }) {
 
         {mode === 'register' && (
           <div className="space-y-1">
-            <Label>Full Name</Label>
-            <Input
+            <Label htmlFor="field-full-name">Full Name</Label>
+            <Input id="field-full-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Jordan Taylor"
@@ -1886,8 +1914,8 @@ function AuthModal({ open, onClose }) {
         )}
 
         <div className="space-y-1">
-          <Label>Email</Label>
-          <Input
+          <Label htmlFor="field-email">Email</Label>
+          <Input id="field-email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -1897,8 +1925,8 @@ function AuthModal({ open, onClose }) {
         </div>
 
         <div className="space-y-1">
-          <Label>Password</Label>
-          <Input
+          <Label htmlFor="field-password">Password</Label>
+          <Input id="field-password"
             type="password"
             minLength={12} maxLength={256}
             value={password}
@@ -1982,8 +2010,8 @@ function EventFormModal({ open, initialEvent, onClose, onSave }) {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1">
-            <Label>Unique Event Code</Label>
-            <Input
+            <Label htmlFor="field-unique-event-code">Unique Event Code</Label>
+            <Input id="field-unique-event-code"
               disabled={!!initialEvent}
               value={form.eventCode}
               onChange={(e) => setForm({ ...form, eventCode: e.target.value })}
@@ -1992,8 +2020,8 @@ function EventFormModal({ open, initialEvent, onClose, onSave }) {
             />
           </div>
           <div className="space-y-1">
-            <Label>Category</Label>
-            <Select
+            <Label htmlFor="field-category">Category</Label>
+            <Select id="field-category"
               value={form.category}
               onChange={(e) => setForm({ ...form, category: e.target.value })}
             >
@@ -2006,8 +2034,8 @@ function EventFormModal({ open, initialEvent, onClose, onSave }) {
         </div>
 
         <div className="space-y-1">
-          <Label>Event Title</Label>
-          <Input
+          <Label htmlFor="field-event-title">Event Title</Label>
+          <Input id="field-event-title"
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             placeholder="Synthwave Nights Live"
@@ -2016,8 +2044,8 @@ function EventFormModal({ open, initialEvent, onClose, onSave }) {
         </div>
 
         <div className="space-y-1">
-          <Label>Venue</Label>
-          <Input
+          <Label htmlFor="field-venue">Venue</Label>
+          <Input id="field-venue"
             value={form.venue}
             onChange={(e) => setForm({ ...form, venue: e.target.value })}
             placeholder="Grand Arena, City"
@@ -2027,8 +2055,8 @@ function EventFormModal({ open, initialEvent, onClose, onSave }) {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="space-y-1 sm:col-span-1">
-            <Label>Price ($)</Label>
-            <Input
+            <Label htmlFor="field-price-">Price ($)</Label>
+            <Input id="field-price-"
               type="number"
               min={0}
               step={0.01}
@@ -2038,8 +2066,8 @@ function EventFormModal({ open, initialEvent, onClose, onSave }) {
             />
           </div>
           <div className="space-y-1 sm:col-span-1">
-            <Label>Seats Available</Label>
-            <Input
+            <Label htmlFor="field-seats-available">Seats Available</Label>
+            <Input id="field-seats-available"
               type="number"
               min={0}
               disabled={!!initialEvent}
@@ -2049,8 +2077,8 @@ function EventFormModal({ open, initialEvent, onClose, onSave }) {
             />
           </div>
           <div className="space-y-1 sm:col-span-1">
-            <Label>Date &amp; Time</Label>
-            <Input
+            <Label htmlFor="field-date-amp-time">Date &amp; Time</Label>
+            <Input id="field-date-amp-time"
               type="datetime-local"
               value={form.dateTime}
               onChange={(e) => setForm({ ...form, dateTime: e.target.value })}
@@ -2103,8 +2131,8 @@ function AddSeatsModal({ event, onClose, onConfirm }) {
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1">
-          <Label>Seats to Add</Label>
-          <Input
+          <Label htmlFor="field-seats-to-add">Seats to Add</Label>
+          <Input id="field-seats-to-add"
             type="number"
             min={1}
             value={seats}

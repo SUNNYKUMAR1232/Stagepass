@@ -123,7 +123,7 @@ export class BookingService {
         UPDATE event_inventory SET available_seats = available_seats - ${ticketCount}::int
         WHERE event_id = ${eventId}::uuid AND available_seats >= ${ticketCount}`
       const bookedAt = await checkShowtime(tx, event.starts_at)
-      if (!allocated) throw new ConflictException('Insufficient seats')
+      if (!allocated) throw new ConflictException({ code: 'INSUFFICIENT_SEATS', message: 'Insufficient seats' })
 
       const booking = await tx.booking.create({ data: {
         userId, eventId, ticketCount, unitPriceMinor: event.price, bookedAt,

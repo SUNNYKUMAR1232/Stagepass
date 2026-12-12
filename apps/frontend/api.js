@@ -12,9 +12,10 @@ async function request(path, method, body, headers) {
   })
   const result = response.status === 204 ? null : await response.json().catch(() => null)
   if (!response.ok) {
+    const details = result?.error?.code ? result.error : result
     const message = path === 'auth/login' && response.status === 401
-      ? 'Invalid email or password.' : result?.message || 'Service unavailable. Please retry.'
-    throw Object.assign(new Error(message), { status: response.status, details: result })
+      ? 'Invalid email or password.' : details?.message || 'Service unavailable. Please retry.'
+    throw Object.assign(new Error(message), { status: response.status, details })
   }
   return result
 }

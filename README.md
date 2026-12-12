@@ -34,6 +34,8 @@ After building and migrating, run `npm.cmd run e2e -w frontend` with DATABASE_UR
 
 ## Authentication API
 
+API errors use a nested object such as `{"error":{"code":"INSUFFICIENT_SEATS","message":"Insufficient seats","requestId":"..."}}`. The ID matches X-Request-Id. For a price mismatch, read error.code and error.unitPriceMinor. Authentication refreshes for a signed-in user include X-Stagepass-User to prevent retrying a request under another account.
+
 The sample secret is temporary. Replacing it invalidates access tokens. Keep a stable secret outside source control for persistent deployments.
 
 - POST /api/auth/register accepts name, email and password (12–256 characters). Registration always creates a USER.
@@ -76,6 +78,8 @@ Send POST /api/events/:id/book with a Bearer token, an Idempotency-Key header (a
 Successful requests return 201 with the confirmed booking and original price. totalPriceMinor is a decimal string so large integer totals remain exact in JavaScript. Repeating the request returns the original receipt. Reusing a successful key for a different event or quantity returns 409. Keys are scoped to the authenticated account.
 
 Archived or missing events return 404. Started events and insufficient inventory return 409. Failed transactions release the key and roll back any seat changes.
+
+The browser keeps an unresolved booking's key, event and request body in session storage for the current tab and user. After a lost response, **Retry original booking** can recover a committed receipt or finish the original request. Closing the tab may clear that record. Review My Bookings before starting another purchase.
 
 ## Personal history and cancellation
 

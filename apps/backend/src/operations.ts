@@ -44,6 +44,23 @@ export class Telemetry {
   }
 
   attach(server: FastifyInstance, cache: CatalogCache) {
+    const codes: Record<number, string> = {
+      400: 'INVALID_REQUEST', 401: 'UNAUTHENTICATED', 403: 'FORBIDDEN', 404: 'NOT_FOUND',
+      409: 'CONFLICT', 413: 'PAYLOAD_TOO_LARGE', 415: 'UNSUPPORTED_MEDIA_TYPE',
+      429: 'RATE_LIMITED', 500: 'INTERNAL_ERROR', 503: 'SERVICE_UNAVAILABLE'
+    }
+    server.addHook('preSerialization', async (req, reply, payload) => {
+      const status = reply.statusCode
+      if (status < 400) return payload
+      const body = payload as { code?: string, message?: string, unitPriceMinor?: number }
+      const priceChanged = body.code === 'PRICE_CHANGED'
+      return { error: {
+        code: priceChanged || body.code === 'INSUFFICIENT_SEATS' ? body.code : codes[status] ?? 'REQUEST_FAILED',
+        message: status >= 500 ? 'Service unavailable' : body.message ?? 'Request failed',
+        requestId: req.id,
+        ...(priceChanged ? { unitPriceMinor: body.unitPriceMinor } : {})
+      } }
+    })
     server.addHook('onSend', async (req, reply, payload) => {
       reply.header('X-Request-Id', req.id)
         .header('X-Content-Type-Options', 'nosniff')
