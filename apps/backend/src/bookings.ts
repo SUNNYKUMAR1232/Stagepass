@@ -5,7 +5,7 @@ import {
 import { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import { AccessGuard, AdminGuard } from './auth'
-import { Database } from './database'
+import { checkShowtime, Database } from './database'
 
 const request = z.object({
   key: z.string().regex(/^[!-~]{1,128}$/),
@@ -86,12 +86,10 @@ export class BookingService {
         where: { eventId: event.id },
         data: { availableSeats: { increment: booking.ticket_count } }
       })
-      // Check after lock waits. A late request rolls back the inventory change.
-      const [clock] = await tx.$queryRaw<{ now: Date }[]>`SELECT clock_timestamp() AS now`
-      if (event.starts_at <= clock.now) throw new ConflictException('Event already started')
+      const cancelledAt = await checkShowtime(tx, event.starts_at)
       return tx.booking.update({
         where: { id, userId, status: 'CONFIRMED' },
-        data: { status: 'CANCELLED', cancelledAt: clock.now },
+        data: { status: 'CANCELLED', cancelledAt },
         select: { id: true, status: true, cancelledAt: true }
       })
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted })
@@ -124,13 +122,11 @@ export class BookingService {
       const allocated = await tx.$executeRaw`
         UPDATE event_inventory SET available_seats = available_seats - ${ticketCount}::int
         WHERE event_id = ${eventId}::uuid AND available_seats >= ${ticketCount}`
-      // Recheck time after any inventory lock wait, rolling back a late allocation.
-      const [clock] = await tx.$queryRaw<{ now: Date }[]>`SELECT clock_timestamp() AS now`
-      if (event.starts_at <= clock.now) throw new ConflictException('Event already started')
+      const bookedAt = await checkShowtime(tx, event.starts_at)
       if (!allocated) throw new ConflictException('Insufficient seats')
 
       const booking = await tx.booking.create({ data: {
-        userId, eventId, ticketCount, unitPriceMinor: event.price, bookedAt: clock.now,
+        userId, eventId, ticketCount, unitPriceMinor: event.price, bookedAt,
         totalPriceMinor: BigInt(event.price) * BigInt(ticketCount)
       } })
       const response = {

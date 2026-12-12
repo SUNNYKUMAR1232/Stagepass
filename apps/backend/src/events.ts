@@ -5,7 +5,7 @@ import {
 import { Event, EventInventory, Prisma } from '@prisma/client'
 import { z } from 'zod'
 import { AccessGuard, AdminGuard } from './auth'
-import { Database } from './database'
+import { checkShowtime, Database } from './database'
 import { CatalogCache } from './operations'
 
 const text = z.string().trim().min(1).max(200)
@@ -148,8 +148,7 @@ export class EventsController {
         data: { totalSeats: { increment: seats }, availableSeats: { increment: seats } }
       })
       if (!inventory) throw new ConflictException('Seat capacity exceeded')
-      const [clock] = await tx.$queryRaw<{ now: Date }[]>`SELECT clock_timestamp() AS now`
-      if (event.starts_at <= clock.now) throw new ConflictException('Event already started')
+      await checkShowtime(tx, event.starts_at)
       return inventory
     })
   }
