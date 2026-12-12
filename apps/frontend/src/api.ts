@@ -1,10 +1,10 @@
 import { QueryClient } from '@tanstack/react-query'
 
 export const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-let accessToken
-let refreshing
+let accessToken: string | undefined
+let refreshing: Promise<void> | null
 
-async function request(path, method, body, headers) {
+async function request(path: string, method: string, body?: unknown, headers?: Record<string,string>) {
   const response = await fetch('/api/' + path, {
     method, credentials: 'same-origin',
     headers: { 'X-Stagepass': '1', ...(body && { 'Content-Type': 'application/json' }), ...headers },
@@ -20,26 +20,26 @@ async function request(path, method, body, headers) {
   return result
 }
 
-function refresh(userId) {
+function refresh(userId?: string) {
   refreshing ??= request('auth/refresh', 'POST', undefined, userId ? { 'X-Stagepass-User': userId } : {})
     .then(data => { accessToken = data.accessToken })
     .finally(() => { refreshing = null })
   return refreshing
 }
 
-export async function api(path, method = 'GET', body, headers) {
+export async function api(path: string, method = 'GET', body?: unknown, headers?: Record<string,string>) {
   const send = () => request(path, method, body, { ...headers, Authorization: 'Bearer ' + accessToken })
   const previous = accessToken
-  const identity = client.getQueryData(['session'])?.id
+  const identity = client.getQueryData<{id: string}>(['session'])?.id
   try { return await send() } catch (error) {
     if (error.status !== 401) throw error
     try {
-      if (!identity || client.getQueryData(['session'])?.id !== identity) throw error
+      if (!identity || client.getQueryData<{id: string}>(['session'])?.id !== identity) throw error
       if (previous === accessToken) await refresh(identity)
-      if (client.getQueryData(['session'])?.id !== identity) throw error
+      if (client.getQueryData<{id: string}>(['session'])?.id !== identity) throw error
       return await send()
     } catch (failure) {
-      if (failure.status === 401 && identity === client.getQueryData(['session'])?.id) endSession()
+      if (failure.status === 401 && identity === client.getQueryData<{id: string}>(['session'])?.id) endSession()
       throw failure
     }
   }
@@ -58,7 +58,7 @@ export async function restore() {
   return profile()
 }
 
-export async function signIn(email, password, name) {
+export async function signIn(email: string, password: string, name?: string) {
   if (name !== undefined) await request('auth/register', 'POST', { email, password, name })
   accessToken = (await request('auth/login', 'POST', { email, password })).accessToken
   client.setQueryData(['session'], await profile())
@@ -76,29 +76,26 @@ export async function signOut() {
   endSession()
 }
 
-export async function collect(path, convert, signal) {
-  const rows = []
-  let cursor
-  do {
-    signal.throwIfAborted()
-    const page = await api(path + '?limit=100' + (cursor ? '&cursor=' + cursor : ''))
-    rows.push(...page.items.map(convert))
-    cursor = page.nextCursor
-  } while (cursor)
-  return rows
-}
-
-export function localDate(iso) {
+export function localDate(iso: string) {
   const date = new Date(iso)
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 }
 
-export function eventView(row) {
+export function eventView(row: EventRow) {
   return { ...row, dateTime: row.startsAt, ticketPrice: row.ticketPriceMinor / 100,
     seatsAvailable: row.availableSeats }
 }
 
-export function bookingView(row) {
+export function bookingView(row: BookingRow) {
   return { ...row, status: row.status.toLowerCase(), tickets: row.ticketCount,
     eventSnapshot: { ...row.event, dateTime: row.event.startsAt }, totalPrice: Number(row.totalPriceMinor) / 100 }
+}
+
+export type EventRow = {
+  id: string; name: string; venue: string; eventCode: string; category: string; startsAt: string
+  availableSeats: number; totalSeats: number; ticketPriceMinor: number; featured: boolean
+}
+export type BookingRow = {
+  id: string; userId: string; eventId: string; status: string; totalPriceMinor: string; ticketCount: number
+  event: Pick<EventRow, 'name' | 'venue' | 'eventCode' | 'category' | 'startsAt'>
 }

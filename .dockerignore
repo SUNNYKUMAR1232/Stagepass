@@ -11,8 +11,9 @@
 !apps/backend/prisma/**
 !apps/frontend/
 !apps/frontend/package.json
-!apps/frontend/*.js
-!apps/frontend/*.jsx
+!apps/frontend/tsconfig.json
+!apps/frontend/src/
+!apps/frontend/src/**
 !apps/frontend/*.mjs
 !apps/frontend/*.css
 !apps/frontend/index.html

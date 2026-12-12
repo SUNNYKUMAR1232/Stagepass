@@ -1,0 +1,20 @@
+import { gsap as gsapInstance } from 'gsap'
+import React, { useState, useEffect } from 'react'
+
+export function useGsap() {
+
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReducedMotion(mq.matches);
+    const onChange = (e) => setReducedMotion(e.matches);
+    mq.addEventListener?.('change', onChange);
+
+
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
+  return { gsap: reducedMotion ? null : gsapInstance, reducedMotion };
+}
