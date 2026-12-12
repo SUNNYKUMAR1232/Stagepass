@@ -114,7 +114,8 @@ const { createAccount } = require('../dist/accounts')
     await db.event.update({ where: { id: eventId }, data: { ticketPriceMinor: 60000 } })
     const stale = await book(2, key)
     expect(stale.statusCode).toBe(409)
-    expect(stale.json()).toMatchObject({ code: 'PRICE_CHANGED', unitPriceMinor: 60000 })
+    expect(stale.json().error).toMatchObject({ code: 'PRICE_CHANGED', unitPriceMinor: 60000,
+      requestId: stale.headers['x-request-id'] })
     expect(await remaining()).toBe(10)
     expect(await db.bookingKey.count({ where: { eventId } })).toBe(0)
     const accepted = await book(2, key, eventId, 60000)
@@ -186,7 +187,10 @@ const { createAccount } = require('../dist/accounts')
 
   test('failed allocation releases the key and leaves inventory intact', async () => {
     const key = randomUUID()
-    expect((await book(11, key)).statusCode).toBe(409)
+    const conflict = await book(11, key)
+    expect(conflict.statusCode).toBe(409)
+    expect(conflict.json().error).toMatchObject({ code: 'INSUFFICIENT_SEATS',
+      message: 'Insufficient seats', requestId: conflict.headers['x-request-id'] })
     expect(await remaining()).toBe(10)
     expect((await book(10, key)).statusCode).toBe(201)
   })
