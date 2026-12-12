@@ -7,7 +7,7 @@ import { Prisma, User } from '@prisma/client'
 import { FastifyReply, FastifyRequest } from 'fastify'
 import { createHash, randomBytes } from 'node:crypto'
 import { hash, verify } from 'argon2'
-import { ZodError } from 'zod'
+import { z, ZodError } from 'zod'
 import { Database } from './database'
 import { createAccount, credentials } from './accounts'
 
@@ -115,10 +115,12 @@ export class AuthController {
     checkOrigin(req)
     const old = req.cookies[cookie]
     if (!old) throw new UnauthorizedException()
+    const account = req.headers['x-stagepass-user']
+    if (account !== undefined && !z.uuid().safeParse(account).success) throw new UnauthorizedException()
     secret()
     const value = token()
     const [session] = await this.db.session.updateManyAndReturn({
-      where: { digest: digest(old), expiresAt: { gt: new Date() } },
+      where: { digest: digest(old), userId: account as string | undefined, expiresAt: { gt: new Date() } },
       data: { digest: digest(value), expiresAt: new Date(Date.now() + lifetime * 1000) }
     })
     if (!session) throw new UnauthorizedException()

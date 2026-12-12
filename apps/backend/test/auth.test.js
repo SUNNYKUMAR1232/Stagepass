@@ -70,7 +70,9 @@ integration('authentication', () => {
     const cookie = login.headers['set-cookie'].split(';')[0]
     expect(login.cookies[0]).toMatchObject({ httpOnly: true, secure: true })
     expect((await post('refresh', {}, { cookie, origin: 'https://other.example' })).statusCode).toBe(403)
-    const results = await Promise.all([1, 2].map(() => post('refresh', {}, { cookie })))
+    expect((await post('refresh', {}, { cookie, 'x-stagepass-user': randomUUID() })).statusCode).toBe(401)
+    const owner = registration.json().id
+    const results = await Promise.all([1, 2].map(() => post('refresh', {}, { cookie, 'x-stagepass-user': owner })))
     expect(results.map(r => r.statusCode).sort()).toEqual([200, 401])
     const next = results.find(r => r.statusCode === 200)
     const headers = { cookie: next.headers['set-cookie'].split(';')[0] }

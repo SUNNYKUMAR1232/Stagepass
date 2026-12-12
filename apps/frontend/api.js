@@ -19,8 +19,8 @@ async function request(path, method, body, headers) {
   return result
 }
 
-function refresh() {
-  refreshing ??= request('auth/refresh', 'POST')
+function refresh(userId) {
+  refreshing ??= request('auth/refresh', 'POST', undefined, userId ? { 'X-Stagepass-User': userId } : {})
     .then(data => { accessToken = data.accessToken })
     .finally(() => { refreshing = null })
   return refreshing
@@ -29,13 +29,16 @@ function refresh() {
 export async function api(path, method = 'GET', body, headers) {
   const send = () => request(path, method, body, { ...headers, Authorization: 'Bearer ' + accessToken })
   const previous = accessToken
+  const identity = client.getQueryData(['session'])?.id
   try { return await send() } catch (error) {
     if (error.status !== 401) throw error
     try {
-      if (previous === accessToken) await refresh()
+      if (!identity || client.getQueryData(['session'])?.id !== identity) throw error
+      if (previous === accessToken) await refresh(identity)
+      if (client.getQueryData(['session'])?.id !== identity) throw error
       return await send()
     } catch (failure) {
-      if (failure.status === 401) endSession()
+      if (failure.status === 401 && identity === client.getQueryData(['session'])?.id) endSession()
       throw failure
     }
   }

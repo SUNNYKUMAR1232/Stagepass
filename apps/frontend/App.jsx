@@ -225,7 +225,14 @@ function EventBookingProvider({ children }) {
   const bookings = wallet.data ?? []
   const locked = useRef(false)
   const [busy, setBusy] = useState(false)
-  const keys = useRef(new Map())
+  const storageKey = currentUser && 'stagepass.booking.' + currentUser.id
+  const [unresolved, setUnresolved] = useState(null)
+  useEffect(() => {
+    try {
+      setUnresolved(storageKey ? JSON.parse(sessionStorage.getItem(storageKey)) : null)
+    } catch { setUnresolved(null) }
+  }, [storageKey])
+  const pending = unresolved?.userId === currentUser?.id ? unresolved : null
   const [toasts, setToasts] = useState([]);
 
   const pushToast = useCallback((title, description = '', variant = 'default') => {
@@ -274,20 +281,39 @@ function EventBookingProvider({ children }) {
       : run(() => api('events', 'POST', { ...data, eventCode, totalSeats: Number(form.seatsAvailable) }), 'Event published')
   }
 
-  function bookTickets(id, ticketCount, expectedUnitPriceMinor) {
-    const check = validateTicketBooking(events.find(e => e.id === id), ticketCount)
-    if (!check.valid) return { ok: false, error: check.error }
-    const intent = [currentUser.id, id, ticketCount].join('/')
-    if (!keys.current.has(intent)) keys.current.set(intent, crypto.randomUUID())
+  function submitBooking(intent) {
     return run(async () => {
-      await api('events/' + id + '/book', 'POST', { ticketCount: Number(ticketCount), expectedUnitPriceMinor },
-        { 'Idempotency-Key': keys.current.get(intent) })
-      keys.current.delete(intent)
+      sessionStorage.setItem(storageKey, JSON.stringify(intent))
+      try {
+        const receipt = await api('events/' + intent.id + '/book', 'POST', intent.body,
+          { 'Idempotency-Key': intent.key })
+        if (!receipt?.id) throw new Error('Booking status unknown. Retry the original booking.')
+      } catch (error) {
+        if (![400, 404, 409].includes(error.status)) {
+          setUnresolved(intent)
+          throw error
+        }
+        sessionStorage.removeItem(storageKey)
+        setUnresolved(null)
+        throw error
+      }
+      sessionStorage.removeItem(storageKey)
+      setUnresolved(null)
     }, 'Booking confirmed')
+  }
+
+  function bookTickets(id, ticketCount, expectedUnitPriceMinor) {
+    const event = events.find(e => e.id === id)
+    if (pending) return { ok: false, error: 'Close this window and resolve your previous booking first.' }
+    const check = validateTicketBooking(event, ticketCount)
+    if (!check.valid) return { ok: false, error: check.error }
+    return submitBooking({ id, name: event.name, userId: currentUser.id, key: crypto.randomUUID(),
+      body: { ticketCount: Number(ticketCount), expectedUnitPriceMinor } })
   }
 
   const value = {
     currentUser, login, register, logout, busy, events, bookings, bookTickets,
+    pending, retryBooking: () => submitBooking(pending),
     createEvent: form => save(form), updateEvent: (id, form) => save(form, id),
     deleteEvent: id => window.confirm('Archive this event? Existing passes will remain in booking history.') &&
       run(() => api('events/' + id, 'DELETE'), 'Event archived'),
@@ -2267,7 +2293,7 @@ function CraftShowcasePage({ theme, onToggleTheme, onReplayIntro }) {
 // ============================================================================
 
 function StagepassShell() {
-  const { currentUser, logout, summary, loading, failure, busy } = useContext(EventBookingContext)
+  const { currentUser, logout, summary, loading, failure, busy, pending, retryBooking } = useContext(EventBookingContext)
   const finishIntro = useCallback(() => setShowLoader(false), [])
   useEffect(() => {
     if (!currentUser) {
@@ -2289,6 +2315,7 @@ function StagepassShell() {
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [bookingEvent, setBookingEvent] = useState(null);
+  useEffect(() => { if (pending) setBookingEvent(null) }, [pending])
   const [eventModalState, setEventModalState] = useState({ open: false, event: null });
   const [seatsEvent, setSeatsEvent] = useState(null);
 
@@ -2488,6 +2515,17 @@ function StagepassShell() {
   return (
     <AppShell theme={theme} header={headerNode}>
       {showLoader && <StagepassLoader onComplete={finishIntro} />}
+      {pending && <PageContainer>
+        <Card className="p-5 mb-4 space-y-3" role="alert">
+          <h2 className="font-semibold">Booking confirmation interrupted</h2>
+          <p>{pending.name} · {pending.body.ticketCount} pass(es) · {formatPrice(pending.body.ticketCount * pending.body.expectedUnitPriceMinor / 100)}</p>
+          <p className="text-sm">Retry to retrieve your receipt or complete the original reservation if it did not go through.</p>
+          <Button disabled={busy} onClick={async () => {
+            const result = await retryBooking()
+            if (result.ok) setActivePage('bookings')
+          }}>Retry original booking</Button>
+        </Card>
+      </PageContainer>}
       {failure && <div role="alert" className="text-center p-3">{failure.message} <Button onClick={() => client.invalidateQueries()}>Retry</Button></div>}
       {(busy || loading) && <div role="status" className="text-center text-sm text-violet-500">{busy ? 'Saving…' : 'Loading…'}</div>}
 
