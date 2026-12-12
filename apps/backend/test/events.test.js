@@ -99,4 +99,18 @@ const { createAccount } = require('../dist/accounts')
     expect(rest.items).toHaveLength(1)
     expect(list.items.map(e => e.id)).not.toContain(rest.items[0].id)
   })
+
+  test('matches event codes, includes the start and price bounds and excludes the end', async () => {
+    const eventCode = randomUUID()
+    const created = await call('POST', '', admin, { ...form, eventCode })
+    expect(created.statusCode).toBe(201)
+    const path = '/search?q=' + eventCode
+    const search = async suffix => (await call('GET', path + suffix, user)).json().items
+    expect(await search('&from=' + form.startsAt + '&minPriceMinor=49950&maxPriceMinor=49950'))
+      .toEqual([expect.objectContaining({ id: created.json().id })])
+    expect(await search('&to=' + form.startsAt)).toEqual([])
+    expect(await search('&minPriceMinor=49951')).toEqual([])
+    expect((await call('GET', path + '&minPriceMinor=100&maxPriceMinor=99', user)).statusCode).toBe(400)
+    expect((await call('GET', path + '&from=' + form.startsAt + '&to=' + form.startsAt, user)).statusCode).toBe(400)
+  })
 })

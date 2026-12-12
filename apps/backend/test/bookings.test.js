@@ -170,15 +170,18 @@ const { createAccount } = require('../dist/accounts')
     expect(await db.booking.count({ where: { eventId } })).toBe(10)
   }, 30000)
 
-  test('failure saving the receipt rolls back booking, allocation and key', async () => {
+  test.each([
+    ['booking', 'create'],
+    ['bookingKey', 'update']
+  ])('failure in %s.%s rolls back booking, allocation and key', async (model, operation) => {
     const { BookingService } = require('../dist/bookings')
     const failing = db.$extends({
-      query: { bookingKey: { async update() { throw new Error('receipt write failed') } } }
+      query: { [model]: { async [operation]() { throw new Error('write failed') } } }
     })
     const key = randomUUID()
     await expect(new BookingService(failing).book({
       userId: user.id, eventId, key, ticketCount: 3, expectedUnitPriceMinor: 49950
-    })).rejects.toThrow('receipt write failed')
+    })).rejects.toThrow('write failed')
     expect(await remaining()).toBe(10)
     expect(await db.booking.count({ where: { eventId } })).toBe(0)
     expect(await db.bookingKey.count({ where: { eventId } })).toBe(0)

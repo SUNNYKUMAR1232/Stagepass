@@ -107,6 +107,8 @@ CI checks advisories at high severity or above. The workspace overrides two Pris
 
 ## My AI Usage
 
+The [plan audit](reports/plan-audit.md) separates original findings from verified fixes. Codex wrote regression tests and implemented price reconfirmation, showtime checks, browser retry recovery, structured errors and dialog keyboard navigation. The conversation export covers user and assistant messages available at export time.
+
 Codex used the supplied implementation plan and UI reference to scaffold the workspaces, API health checks, Prisma migration, React preview, tests and CI workflow.
 Codex also implemented backend authentication, session rotation, role checks, administrator provisioning and integration tests.
 Codex added event management, search, cursor pagination and inventory updates with PostgreSQL integration tests.
