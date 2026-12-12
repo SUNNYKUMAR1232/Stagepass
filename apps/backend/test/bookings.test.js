@@ -16,10 +16,10 @@ const { createAccount } = require('../dist/accounts')
     url: '/api/bookings/me' + query, headers: { authorization: 'Bearer ' + bearer }
   })
   const origin = 'https://localhost:5173'
-  const book = (ticketCount, key = randomUUID(), id = eventId) => app.inject({
+  const book = (ticketCount, key = randomUUID(), id = eventId, expectedUnitPriceMinor = 49950) => app.inject({
     method: 'POST', url: '/api/events/' + id + '/book',
     headers: { authorization: 'Bearer ' + token, 'idempotency-key': key },
-    payload: { ticketCount }
+    payload: { ticketCount, expectedUnitPriceMinor }
   })
   const remaining = async () => (await db.eventInventory.findUnique({ where: { eventId } })).availableSeats
 
@@ -106,10 +106,29 @@ const { createAccount } = require('../dist/accounts')
     expect((await history('?limit=101')).statusCode).toBe(400)
   })
 
+  test('rejects missing and stale quotes, then replays only the accepted price', async () => {
+    const key = randomUUID()
+    const missing = await app.inject({ method: 'POST', url: '/api/events/' + eventId + '/book',
+      headers: { authorization: 'Bearer ' + token, 'idempotency-key': key }, payload: { ticketCount: 1 } })
+    expect(missing.statusCode).toBe(400)
+    await db.event.update({ where: { id: eventId }, data: { ticketPriceMinor: 60000 } })
+    const stale = await book(2, key)
+    expect(stale.statusCode).toBe(409)
+    expect(stale.json()).toMatchObject({ code: 'PRICE_CHANGED', unitPriceMinor: 60000 })
+    expect(await remaining()).toBe(10)
+    expect(await db.bookingKey.count({ where: { eventId } })).toBe(0)
+    const accepted = await book(2, key, eventId, 60000)
+    expect(accepted.statusCode).toBe(201)
+    expect(accepted.json().totalPriceMinor).toBe('120000')
+    expect((await book(2, key)).statusCode).toBe(409)
+    expect((await book(2, key, eventId, 60000)).json()).toEqual(accepted.json())
+    expect(await remaining()).toBe(8)
+  })
+
   test('requires authentication, a key and positive whole tickets', async () => {
     const url = '/api/events/' + eventId + '/book'
     expect((await app.inject({ method: 'POST', url })).statusCode).toBe(401)
-    expect((await app.inject({ method: 'POST', url, payload: { ticketCount: 1 },
+    expect((await app.inject({ method: 'POST', url, payload: { ticketCount: 1, expectedUnitPriceMinor: 49950 },
       headers: { authorization: 'Bearer ' + token } })).statusCode).toBe(400)
     for (const count of [0, -1, 1.5, '2'])
       expect((await book(count)).statusCode).toBe(400)
@@ -157,7 +176,7 @@ const { createAccount } = require('../dist/accounts')
     })
     const key = randomUUID()
     await expect(new BookingService(failing).book({
-      userId: user.id, eventId, key, ticketCount: 3
+      userId: user.id, eventId, key, ticketCount: 3, expectedUnitPriceMinor: 49950
     })).rejects.toThrow('receipt write failed')
     expect(await remaining()).toBe(10)
     expect(await db.booking.count({ where: { eventId } })).toBe(0)

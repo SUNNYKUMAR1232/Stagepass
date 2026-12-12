@@ -70,6 +70,21 @@ const { createAccount } = require('../dist/accounts')
     expect((await add(1)).statusCode).toBe(404)
   })
 
+  test('rolls back a seat addition that waits past showtime', async () => {
+    const { id } = (await call('POST', '', admin, { ...form, eventCode: randomUUID() })).json()
+    let pending
+    await db.$transaction(async tx => {
+      await tx.$queryRaw`SELECT event_id FROM event_inventory WHERE event_id = ${id}::uuid FOR UPDATE`
+      await db.$executeRaw`UPDATE events SET starts_at = clock_timestamp() + interval '1 second' WHERE id = ${id}::uuid`
+      pending = Promise.resolve(call('POST', '/' + id + '/add-seats', admin, { seats: 2 }))
+      await new Promise(resolve => setTimeout(resolve, 1300))
+    })
+    expect((await pending).statusCode).toBe(409)
+    expect(await db.eventInventory.findUnique({ where: { eventId: id } }))
+      .toMatchObject({ totalSeats: 10, availableSeats: 10 })
+    await db.event.update({ where: { id }, data: { deletedAt: new Date() } })
+  })
+
   test('filters and pages matching events with tied dates', async () => {
     for (const price of [300, 100, 200])
       await call('POST', '', admin, { ...form, eventCode: randomUUID(), ticketPriceMinor: price })

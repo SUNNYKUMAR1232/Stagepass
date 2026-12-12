@@ -52,7 +52,7 @@ async function main() {
     assert.deepEqual(await burst('search', 100, () =>
       fetch(base + 'events/search?q=' + tag, { headers })), { 200: 100 })
     assert.deepEqual(await burst('booking', 100, () => fetch(path + '/book', {
-      method: 'POST', body: '{"ticketCount":1}',
+      method: 'POST', body: '{"ticketCount":1,"expectedUnitPriceMinor":49950}',
       headers: { ...headers, 'content-type': 'application/json', 'idempotency-key': randomUUID() }
     })), { 201: 10, 409: 90 })
     const where = { eventId: event.id }
