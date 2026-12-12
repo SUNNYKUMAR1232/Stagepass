@@ -5,6 +5,54 @@ const { createAccount } = require('../../backend/dist/accounts')
 
 test.use({ channel: process.env.BROWSER_CHANNEL || 'chrome' })
 
+test('searches past the first catalog page and preserves filters on reload', async ({ page }) => {
+  const { preview } = await import('vite')
+  const tag = randomUUID()
+  const credentials = { email: tag + '@example.org', password: randomUUID() }
+  process.env.JWT_SECRET = randomUUID()
+  process.env.APP_ORIGIN = 'http://localhost:5189'
+  const app = await createApp()
+  const db = app.get(Database)
+  let server
+  try {
+    await app.listen(0, '127.0.0.1')
+    process.env.API_TARGET = await app.getUrl()
+    server = await preview({ preview: { port: 5189, strictPort: true } })
+    await createAccount(db, { ...credentials, name: 'Reader' })
+    const start = Date.now() + 86400000
+    await db.$transaction(Array.from({ length: 13 }, (_, i) => db.event.create({ data: {
+      name: tag + ' show ' + i, eventCode: tag + '-' + i, venue: tag, category: 'concert',
+      startsAt: new Date(start + i * 60000), ticketPriceMinor: 5000,
+      inventory: { create: { totalSeats: 10, availableSeats: 10 } }
+    } })))
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto(process.env.APP_ORIGIN)
+    await page.getByText('Sign in or register').click()
+    await page.getByLabel('Email').fill(credentials.email)
+    await page.getByLabel('Password').fill(credentials.password)
+    await page.locator('[type=submit]').click()
+    const search = page.getByLabel('Search events')
+    await search.fill(tag)
+    const cards = page.getByText('Book Pass', { exact: true })
+    await expect(cards).toHaveCount(12)
+    await page.getByRole('button', { name: 'Next events' }).click()
+    await expect(cards).toHaveCount(1)
+    await expect(page.getByText(tag + ' show 12').first()).toBeVisible()
+    await page.getByRole('button', { name: 'Previous events' }).click()
+    await expect(cards).toHaveCount(12)
+    await search.fill(tag + ' show 12')
+    await expect(cards).toHaveCount(1)
+    await page.reload()
+    await expect(search).toHaveValue(tag + ' show 12')
+    await expect(cards).toHaveCount(1)
+  } finally {
+    await server?.close()
+    await db.event.deleteMany({ where: { venue: tag } })
+    await db.user.deleteMany({ where: { email: credentials.email } })
+    await app.close()
+  }
+})
+
 for (const scenario of ['lost confirmation', 'account change in another tab']) {
   test(scenario, async ({ page, context }) => {
     const { preview } = await import('vite')
