@@ -5,6 +5,80 @@ const { createAccount } = require('../../backend/dist/accounts')
 
 test.use({ channel: process.env.BROWSER_CHANNEL || 'chrome' })
 
+for (const scenario of ['lost confirmation', 'account change in another tab']) {
+  test(scenario, async ({ page, context }) => {
+    const { preview } = await import('vite')
+    const code = randomUUID().toUpperCase()
+    const password = randomUUID()
+    const first = 'first-' + code.toLowerCase() + '@example.org'
+    const second = 'second-' + code.toLowerCase() + '@example.org'
+    process.env.JWT_SECRET = randomUUID()
+    process.env.APP_ORIGIN = 'http://localhost:5189'
+    const app = await createApp()
+    const db = app.get(Database)
+    let server
+    async function login(tab, email) {
+      await tab.getByText('Sign in or register').click()
+      await tab.locator('[type=email]').fill(email)
+      await tab.locator('[type=password]').fill(password)
+      await tab.locator('[type=submit]').click()
+      await expect(tab.getByLabel('Sign out')).toBeVisible()
+    }
+    try {
+      await app.listen(0, '127.0.0.1')
+      process.env.API_TARGET = await app.getUrl()
+      server = await preview({ preview: { port: 5189, strictPort: true } })
+      for (const email of [first, second]) await createAccount(db, { email, password, name: 'Test' })
+      const { id } = await db.event.create({ data: {
+        eventCode: code, name: code, category: 'concert', venue: 'Hall', ticketPriceMinor: 1000,
+        startsAt: new Date(Date.now() + 86400000), inventory: { create: { totalSeats: 1, availableSeats: 1 } }
+      } })
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await page.goto(process.env.APP_ORIGIN)
+      await login(page, first)
+      await page.getByPlaceholder(/Search by event/).fill(code)
+      await page.getByText('Book Pass', { exact: true }).click()
+      const submit = page.getByRole('button', { name: /Confirm .*10/ })
+      const keys = []
+      page.on('request', r => {
+        if (r.url().endsWith('/book')) keys.push(r.headers()['idempotency-key'])
+      })
+      if (scenario === 'lost confirmation') {
+        await page.route('**/book', async route => {
+          const response = await route.fetch()
+          expect(response.status()).toBe(201)
+          await route.abort()
+        }, { times: 1 })
+        await submit.click()
+        await expect(page.getByText('Request failed')).toBeVisible()
+        await page.reload()
+        await page.getByRole('button', { name: 'Retry original booking' }).click({ timeout: 5000 })
+        await expect(page.getByText('Cancel Pass')).toBeVisible()
+        expect(keys).toEqual([expect.any(String), keys[0]])
+        expect(await db.booking.count({ where: { eventId: id } })).toBe(1)
+      } else {
+        const other = await context.newPage()
+        await other.emulateMedia({ reducedMotion: 'reduce' })
+        await other.goto(process.env.APP_ORIGIN)
+        await other.getByLabel('Sign out').click()
+        await login(other, second)
+        await submit.click()
+        await expect(page.getByText('Sign in or register')).toBeVisible()
+        expect(keys).toHaveLength(1)
+        expect(await db.booking.count({ where: { eventId: id } })).toBe(0)
+        await other.reload()
+        await expect(other.getByLabel('Sign out')).toBeVisible()
+      }
+    } finally {
+      await server?.close()
+      await db.booking.deleteMany({ where: { event: { eventCode: code } } })
+      await db.event.deleteMany({ where: { eventCode: code } })
+      await db.user.deleteMany({ where: { email: { in: [first, second] } } })
+      await app.close()
+    }
+  })
+}
+
 test('publish and edit a show, then reserve and cancel a pass', async ({ page }) => {
   test.setTimeout(90000)
   page.setDefaultTimeout(6500)
