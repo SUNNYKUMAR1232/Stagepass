@@ -65,6 +65,20 @@ const { createAccount } = require('../dist/accounts')
     expect(await remaining()).toBe(8)
   })
 
+  test('wallet filters status before limiting and retains the account total', async () => {
+    const before = (await history()).json().items.length
+    const old = (await book(1)).json()
+    const recent = (await book(1)).json()
+    await cancel(old.id)
+    const result = (await history('?status=CANCELLED&limit=1')).json()
+    expect(result.items[0].id).toBe(old.id)
+    expect(result.total).toBe(before + 2)
+    expect(result.nextCursor).toBeNull()
+    expect((await history('?status=INVALID')).statusCode).toBe(400)
+    expect((await history('', otherToken)).json().total).toBe(0)
+    expect((await history('?status=CONFIRMED')).json().items.map(b => b.id)).toContain(recent.id)
+  })
+
   test('concurrent cancellation restores only the requested seats once', async () => {
     const { id } = (await book(3)).json()
     await book(2)

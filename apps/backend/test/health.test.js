@@ -10,6 +10,17 @@ test('liveness is independent of database availability', async () => {
   expect((await app.inject('/health/live')).statusCode).toBe(200)
 })
 
+test('OpenAPI covers booking inputs, search, admin and session endpoints', async () => {
+  const response = await app.inject('/api/openapi.json')
+  expect(response.statusCode).toBe(200)
+  const { paths } = response.json()
+  expect(paths['/api/events/{id}/book'].post.requestBody.required).toBe(true)
+  expect(paths['/api/events/search'].get.parameters.some(p => p.name === 'cursor')).toBe(true)
+  expect(paths['/api/events'].post.security).toEqual([{ bearer: [] }])
+  expect(paths['/api/auth/refresh'].post).toBeDefined()
+  expect(paths['/api/bookings/me'].get).toBeDefined()
+})
+
 test('readiness fails when PostgreSQL is unavailable', async () => {
   const query = jest.spyOn(app.get(Database), '$queryRaw').mockRejectedValueOnce(new Error())
   expect((await app.inject('/health/ready')).statusCode).toBe(503)
