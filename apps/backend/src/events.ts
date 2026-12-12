@@ -139,16 +139,17 @@ export class EventsController {
   async add(@Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
     const { seats } = parse(z.strictObject({ seats: integer.positive() }), body)
     return this.db.$transaction(async tx => {
-      const [event] = await tx.$queryRaw<{ upcoming: boolean }[]>`
-        SELECT starts_at > CURRENT_TIMESTAMP AS upcoming FROM events
+      const [event] = await tx.$queryRaw<{ starts_at: Date }[]>`
+        SELECT starts_at FROM events
         WHERE id = ${id}::uuid AND deleted_at IS NULL FOR SHARE`
       if (!event) throw new NotFoundException()
-      if (!event.upcoming) throw new ConflictException('Event already started')
       const [inventory] = await tx.eventInventory.updateManyAndReturn({
         where: { eventId: id, totalSeats: { lte: 2147483647 - seats } },
         data: { totalSeats: { increment: seats }, availableSeats: { increment: seats } }
       })
       if (!inventory) throw new ConflictException('Seat capacity exceeded')
+      const [clock] = await tx.$queryRaw<{ now: Date }[]>`SELECT clock_timestamp() AS now`
+      if (event.starts_at <= clock.now) throw new ConflictException('Event already started')
       return inventory
     })
   }

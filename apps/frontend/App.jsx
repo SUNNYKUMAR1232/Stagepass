@@ -252,7 +252,7 @@ function EventBookingProvider({ children }) {
     } catch (error) {
       if (error.status === 409) client.invalidateQueries({ queryKey: ['data'] })
       pushToast('Request failed', error.message, 'error')
-      return { ok: false, error: error.message }
+      return { ok: false, error: error.message, details: error.details }
     } finally {
       locked.current = false
       setBusy(false)
@@ -274,13 +274,13 @@ function EventBookingProvider({ children }) {
       : run(() => api('events', 'POST', { ...data, eventCode, totalSeats: Number(form.seatsAvailable) }), 'Event published')
   }
 
-  function bookTickets(id, ticketCount) {
+  function bookTickets(id, ticketCount, expectedUnitPriceMinor) {
     const check = validateTicketBooking(events.find(e => e.id === id), ticketCount)
     if (!check.valid) return { ok: false, error: check.error }
     const intent = [currentUser.id, id, ticketCount].join('/')
     if (!keys.current.has(intent)) keys.current.set(intent, crypto.randomUUID())
     return run(async () => {
-      await api('events/' + id + '/book', 'POST', { ticketCount: Number(ticketCount) },
+      await api('events/' + id + '/book', 'POST', { ticketCount: Number(ticketCount), expectedUnitPriceMinor },
         { 'Idempotency-Key': keys.current.get(intent) })
       keys.current.delete(intent)
     }, 'Booking confirmed')
@@ -1657,7 +1657,7 @@ function BookingModal({ event, onClose, onConfirm }) {
     const initial = event?.ticketPrice || 0;
     setAnimatedTotal(initial);
     prevTotalRef.current = initial;
-  }, [event?.id, event?.ticketPrice]);
+  }, [event?.id]);
 
   useEffect(() => {
     if (!event) return;
@@ -1720,7 +1720,7 @@ function BookingModal({ event, onClose, onConfirm }) {
           </Button>
           <Button onClick={handleSubmit}>
             <Ticket className="h-4 w-4" />
-            Confirm &bull; {formatPrice(animatedTotal)}
+            Confirm &bull; {formatPrice(event.ticketPrice * tickets)}
           </Button>
         </>
       }
@@ -2393,7 +2393,12 @@ function StagepassShell() {
   };
 
   const handleConfirmBooking = async (eventId, tickets) => {
-    const res = await bookTickets(eventId, tickets);
+    const res = await bookTickets(eventId, tickets, bookingEvent.ticketPriceMinor);
+    if (res.details?.code === 'PRICE_CHANGED') {
+      const price = res.details.unitPriceMinor
+      setBookingEvent(prev => prev?.id === eventId
+        ? { ...prev, ticketPriceMinor: price, ticketPrice: price / 100 } : prev)
+    }
     if (res.ok) {
       setBookingEvent(null);
       setActivePage('bookings');

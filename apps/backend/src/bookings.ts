@@ -9,7 +9,7 @@ import { Database } from './database'
 
 const request = z.object({
   key: z.string().regex(/^[!-~]{1,128}$/),
-  body: z.strictObject({ ticketCount: z.int32().positive() })
+  body: z.strictObject({ ticketCount: z.int32().positive(), expectedUnitPriceMinor: z.int32().nonnegative() })
 })
 
 const page = z.strictObject({
@@ -26,7 +26,7 @@ function decodeCursor(value: string) {
   }
 }
 
-type Command = { userId: string, eventId: string, key: string, ticketCount: number }
+type Command = { userId: string, eventId: string, key: string } & z.infer<typeof request>['body']
 
 @Injectable()
 export class BookingService {
@@ -98,14 +98,16 @@ export class BookingService {
   }
 
   book(command: Command) {
-    const { userId, eventId, key, ticketCount } = command
+    const { userId, eventId, key, ticketCount, expectedUnitPriceMinor } = command
     const where = { userId_key: { userId, key } }
     return this.db.$transaction(async tx => {
       // A conflicting insert waits until the first transaction commits or rolls back.
-      const claim = await tx.bookingKey.createMany({ data: [command], skipDuplicates: true })
+      const claim = await tx.bookingKey.createMany({ data: [{ userId, eventId, key, ticketCount }], skipDuplicates: true })
       if (!claim.count) {
         const prior = await tx.bookingKey.findUniqueOrThrow({ where })
-        if (prior.eventId !== eventId || prior.ticketCount !== ticketCount)
+        const receipt = prior.response as Prisma.JsonObject | null
+        if (prior.eventId !== eventId || prior.ticketCount !== ticketCount ||
+            receipt?.unitPriceMinor !== expectedUnitPriceMinor)
           throw new ConflictException('Idempotency key already used for a different booking')
         return prior.response
       }
@@ -114,6 +116,10 @@ export class BookingService {
         SELECT ticket_price_minor AS price, starts_at FROM events
         WHERE id = ${eventId}::uuid AND deleted_at IS NULL FOR SHARE`
       if (!event) throw new NotFoundException('Event not found')
+      if (event.price !== expectedUnitPriceMinor) throw new ConflictException({
+        code: 'PRICE_CHANGED', unitPriceMinor: event.price,
+        message: 'The ticket price changed. Review the updated total and confirm again.'
+      })
 
       const allocated = await tx.$executeRaw`
         UPDATE event_inventory SET available_seats = available_seats - ${ticketCount}::int
@@ -161,9 +167,9 @@ export class BookingsController {
   book(@Param('id', ParseUUIDPipe) id: string, @Headers('idempotency-key') key: string,
        @Req() req: { user: { id: string } }, @Body() body: unknown) {
     const parsed = request.safeParse({ key, body })
-    if (!parsed.success) throw new BadRequestException('Provide an Idempotency-Key and a positive integer ticketCount')
+    if (!parsed.success) throw new BadRequestException('Provide an Idempotency-Key, positive ticketCount and nonnegative expectedUnitPriceMinor in whole minor units')
     return this.service.book({
-      userId: req.user.id, eventId: id.toLowerCase(), key, ticketCount: parsed.data.body.ticketCount
+      userId: req.user.id, eventId: id.toLowerCase(), key, ...parsed.data.body
     })
   }
 }

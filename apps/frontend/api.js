@@ -14,7 +14,7 @@ async function request(path, method, body, headers) {
   if (!response.ok) {
     const message = path === 'auth/login' && response.status === 401
       ? 'Invalid email or password.' : result?.message || 'Service unavailable. Please retry.'
-    throw Object.assign(new Error(message), { status: response.status })
+    throw Object.assign(new Error(message), { status: response.status, details: result })
   }
   return result
 }

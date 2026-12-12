@@ -71,7 +71,7 @@ POST /api/events creates an event and its inventory together. Use a unique code,
 
 ## Booking tickets
 
-Send POST /api/events/:id/book with a Bearer token, an Idempotency-Key header (a fresh UUID per intended purchase) and a JSON body such as `{"ticketCount": 2}`. Use the same key and body when retrying an uncertain result.
+Send POST /api/events/:id/book with a Bearer token, an Idempotency-Key header (a fresh UUID per intended purchase) and a JSON body such as `{"ticketCount": 2, "expectedUnitPriceMinor": 49950}`. The required price must match the displayed event's ticketPriceMinor. Use the same key and body when retrying an uncertain result. A 409 PRICE_CHANGED response includes the new unitPriceMinor. Display the updated total and obtain confirmation before resubmitting.
 
 Successful requests return 201 with the confirmed booking and original price. totalPriceMinor is a decimal string so large integer totals remain exact in JavaScript. Repeating the request returns the original receipt. Reusing a successful key for a different event or quantity returns 409. Keys are scoped to the authenticated account.
 
