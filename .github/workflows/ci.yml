@@ -1,0 +1,24 @@
+name: Stagepass
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://stagepass:localonly@127.0.0.1:5434/stagepass
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: docker compose up -d --wait db
+      - run: npm run build
+      - run: npm run db
+      - run: npm test
+      - run: npm run test:load
+      - run: npm run e2e -w frontend
+      - run: node deploy/check.cjs

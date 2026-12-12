@@ -1,0 +1,45 @@
+name: stagepass-release
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: stagepass
+      POSTGRES_USER: stagepass
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD to random hex}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "stagepass"]
+      interval: 3s
+      retries: 20
+  migrate:
+    build: { context: ., target: migrate }
+    environment:
+      DATABASE_URL: &database postgresql://stagepass:${DB_PASSWORD}@db:5432/stagepass
+    depends_on:
+      db: { condition: service_healthy }
+  api:
+    build: { context: ., target: api }
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: *database
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      APP_ORIGIN: ${APP_ORIGIN:?set HTTPS APP_ORIGIN}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      TRUSTED_PROXY: ${TRUSTED_PROXY:-}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health/ready').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  web:
+    build: { context: ., target: web }
+    restart: unless-stopped
+    ports: ["127.0.0.1:8180:8080"]
+    depends_on:
+      api: { condition: service_healthy }
+volumes:
+  pgdata:

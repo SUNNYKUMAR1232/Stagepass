@@ -1,0 +1,21 @@
+http://:8080 {
+  encode zstd gzip
+  header {
+    X-Content-Type-Options nosniff
+    X-Frame-Options DENY
+    Referrer-Policy no-referrer
+    -Server
+  }
+  @private path /metrics /health/*
+  handle @private {
+    respond 404
+  }
+  handle /api/* {
+    reverse_proxy api:3000
+  }
+  handle {
+    root * /srv/public
+    try_files {path} /index.html
+    file_server
+  }
+}
