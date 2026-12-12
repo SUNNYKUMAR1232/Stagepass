@@ -1,0 +1,136 @@
+const { test, expect } = require('@playwright/test')
+const { randomUUID } = require('node:crypto')
+const { createApp, Database } = require('../../backend/dist/app')
+const { createAccount } = require('../../backend/dist/accounts')
+
+test.use({ channel: process.env.BROWSER_CHANNEL || 'chrome' })
+
+test('publish and edit a show, then reserve and cancel a pass', async ({ page }) => {
+  test.setTimeout(90000)
+  page.setDefaultTimeout(6500)
+  const { preview, createServer } = await import('vite')
+  const tag = randomUUID()
+  const capture = process.env.CAPTURE === '1'
+  const code = capture ? 'STG-' + tag.slice(0, 6).toUpperCase() : tag
+  const title = capture ? 'Midnight Resonance' : 'Live ' + tag
+  const samples = []
+  async function screenshot(name) {
+    if (!capture) return
+    await page.waitForTimeout(4400)
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.screenshot({ path: '../../docs/screenshots/' + name + '.png', fullPage: name !== 'reserve' })
+  }
+  const admin = 'admin-' + tag + '@example.org'
+  const buyer = 'buyer-' + tag + '@example.org'
+  const password = randomUUID()
+  process.env.JWT_SECRET = randomUUID()
+  process.env.APP_ORIGIN = 'http://localhost:5189'
+  const app = await createApp()
+  const db = app.get(Database)
+  const errors = []
+  page.on('pageerror', e => { errors.push(e.message); console.log(e.message) })
+  page.on('dialog', d => d.accept())
+  const button = name => page.getByRole('button', { name, exact: typeof name === 'string' })
+  const dialog = page.getByRole('dialog')
+  const row = page.getByRole('row').filter({ hasText: title })
+  async function authenticate(email, register = false) {
+    await button('Sign in or register').click()
+    if (register) {
+      await button('Register').click()
+      await page.getByPlaceholder('Jordan Taylor').fill('Buyer')
+    }
+    await dialog.locator('[type=email]').fill(email)
+    await dialog.locator('[type=password]').fill(password)
+    await dialog.locator('[type=submit]').click()
+    await expect(button('Sign out')).toBeVisible()
+  }
+  let server
+  try {
+    await app.listen(0, '127.0.0.1')
+    process.env.API_TARGET = await app.getUrl()
+    if (process.env.TEST_DEV) {
+      server = await createServer({ server: { port: 5189, strictPort: true } })
+      await server.listen()
+    } else {
+      server = await preview({ preview: { port: 5189, strictPort: true } })
+    }
+    page.on('console', msg => { if (msg.type() === 'error') console.log(msg.text()) })
+    page.on('requestfailed', r => console.log(r.url(), r.failure()))
+    await createAccount(db, { email: admin, password, name: 'Host' }, 'ADMIN')
+    if (capture) {
+      if (await db.event.count()) throw new Error('Use an empty test catalog for screenshots')
+      for (const [name, category, venue, price] of [
+        ['Design Assembly', 'conference', 'Meridian Convention Centre', 7500],
+        ['City Derby', 'sports', 'Riverside Stadium', 4500],
+        ['The Glass Garden', 'theatre', 'Orchid Playhouse', 3200]
+      ]) {
+        const startsAt = new Date()
+        startsAt.setDate(startsAt.getDate() + 18 + samples.length * 3)
+        startsAt.setHours(19, 30, 0, 0)
+        const event = await db.event.create({ data: {
+          name, category, venue, startsAt, ticketPriceMinor: price,
+          eventCode: code + '-' + category.toUpperCase(),
+          inventory: { create: { totalSeats: 80, availableSeats: 80 } }
+        } })
+        samples.push(event.id)
+      }
+    }
+    await page.goto(process.env.APP_ORIGIN)
+    await authenticate(admin)
+    await button('Admin Studio').click()
+    await button('Create Event').click()
+    await page.getByPlaceholder('STG-2026-SHOW').fill(code)
+    await page.getByPlaceholder('Synthwave Nights Live').fill(title)
+    await page.getByPlaceholder('Grand Arena, City').fill('Main Hall')
+    await dialog.locator('input[type=number]').first().fill('499.50')
+    await button('Publish Event').click()
+    await row.getByLabel('Edit event').click()
+    await page.getByPlaceholder('Grand Arena, City').fill('West Hall')
+    await button('Save Changes').click()
+    await expect(row).toContainText('West Hall')
+    await row.getByText('+ Seats').click()
+    await button(/Add \+25 Seats/).click()
+    await expect(row).toContainText('125')
+    await screenshot('admin')
+    if (capture) {
+      await button('Discover').click()
+      await screenshot('discover')
+    }
+    await button('Sign out').click()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await authenticate(buyer, true)
+    await expect(button('Admin Studio')).toHaveCount(0)
+    await page.getByPlaceholder(/Search by event/).fill(code)
+    if (capture) await page.getByPlaceholder(/Search by event/).fill(title)
+    await button('Book Pass').click()
+    await screenshot('reserve')
+    await button(/Confirm .*499/).click()
+    await expect(button('Cancel Pass')).toBeVisible()
+    await screenshot('wallet')
+    await page.reload()
+    await button(/Bookings/).click()
+    await button('Cancel Pass').click()
+    await expect(page.getByText('Seats Returned')).toBeVisible()
+    await screenshot('cancelled')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await button('Sign out').click()
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await authenticate(admin)
+    await button('Admin Studio').click()
+    await row.getByLabel('Delete event').click()
+    await expect(row).toHaveCount(0)
+    expect(errors).toEqual([])
+  } catch (error) {
+    console.log((await page.locator('body').innerText()).slice(-600))
+    throw error
+  } finally {
+    await server?.close()
+    const eventCode = code.toUpperCase()
+    await db.booking.deleteMany({ where: { event: { eventCode }, user: { email: buyer } } })
+    await db.event.deleteMany({ where: { id: { in: samples } } })
+    await db.event.deleteMany({ where: { eventCode, name: title } })
+    await db.user.deleteMany({ where: { email: { in: [admin, buyer] } } })
+    await app.close()
+  }
+})

@@ -1,0 +1,21 @@
+{
+  "name": "stagepass",
+  "private": true,
+  "overrides": {
+    "@prisma/config": {
+      "deepmerge-ts": "^8.0.0",
+      "effect": "^3.22.1"
+    }
+  },
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "test": "npm test -w backend",
+    "test:load": "node apps/backend/test/load.cjs",
+    "dev": "npm run dev -w frontend",
+    "api": "npm start -w backend",
+    "db": "npm run db -w backend"
+  }
+}

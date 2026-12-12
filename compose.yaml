@@ -1,0 +1,17 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: stagepass
+      POSTGRES_PASSWORD: localonly
+      POSTGRES_DB: stagepass
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "stagepass"]
+      interval: 2s
+      retries: 15
+volumes:
+  data:
