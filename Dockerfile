@@ -1,3 +1,5 @@
+ARG CADDY_IMAGE=ghcr.io/sunnykumar1232/stagepass-caddy:latest
+
 FROM node:24-bookworm-slim AS base
 WORKDIR /srv
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
@@ -30,7 +32,6 @@ USER 1000:1000
 EXPOSE 3000
 CMD ["node", "apps/backend/dist/main.js"]
 
-ARG CADDY_IMAGE=ghcr.io/sunnykumar1232/stagepass-caddy:latest
 FROM ${CADDY_IMAGE} AS web
 RUN apk upgrade --no-cache
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
