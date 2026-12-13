@@ -1,3 +1,4 @@
+import { TicketActions } from './TicketActions'
 import React, { useEffect, useMemo, useRef } from 'react'
 import { Calendar, MapPin } from 'lucide-react'
 import { type Pass, CATEGORY_META, formatPrice, formatEventDate } from '../../domain'
@@ -117,6 +118,7 @@ export function TicketStubCard({
             </p>
           </div>
 
+          <TicketActions booking={booking} />
           <div className="flex items-center gap-6 pt-1 font-mono text-xs">
             <div>
               <span className="text-[10px] uppercase text-zinc-500 block">Admit</span>
