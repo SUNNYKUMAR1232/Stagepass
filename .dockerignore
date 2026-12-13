@@ -19,3 +19,4 @@
 !apps/frontend/index.html
 !deploy/
 !deploy/Caddyfile
+!deploy/start.cjs
