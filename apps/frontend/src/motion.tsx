@@ -8,7 +8,7 @@ export function useGsap() {
     if (typeof window === 'undefined') return
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
     setReducedMotion(mq.matches)
-    const onChange = (e) => setReducedMotion(e.matches)
+    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches)
     mq.addEventListener?.('change', onChange)
 
     return () => mq.removeEventListener?.('change', onChange)

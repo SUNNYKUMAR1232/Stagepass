@@ -8,7 +8,11 @@ async function request(path: string, method: string, body?: unknown, headers?: R
   const response = await fetch('/api/' + path, {
     method,
     credentials: 'same-origin',
-    headers: { 'X-Stagepass': '1', ...(body && { 'Content-Type': 'application/json' }), ...headers },
+    headers: {
+      'X-Stagepass': '1',
+      ...(body !== undefined && { 'Content-Type': 'application/json' }),
+      ...headers
+    },
     body: JSON.stringify(body)
   })
   const result = response.status === 204 ? null : await response.json().catch(() => null)
@@ -41,21 +45,39 @@ export async function api(path: string, method = 'GET', body?: unknown, headers?
   try {
     return await send()
   } catch (error) {
-    if (error.status !== 401) throw error
+    if (requestError(error).status !== 401) throw error
     try {
       if (!identity || client.getQueryData<{ id: string }>(['session'])?.id !== identity) throw error
       if (previous === accessToken) await refresh(identity)
       if (client.getQueryData<{ id: string }>(['session'])?.id !== identity) throw error
       return await send()
     } catch (failure) {
-      if (failure.status === 401 && identity === client.getQueryData<{ id: string }>(['session'])?.id)
+      if (
+        requestError(failure).status === 401 &&
+        identity === client.getQueryData<{ id: string }>(['session'])?.id
+      )
         endSession()
       throw failure
     }
   }
 }
 
-async function profile() {
+export function requestError(value: unknown) {
+  const error = value instanceof Error ? value : new Error('Request failed')
+  const status = 'status' in error && typeof error.status === 'number' ? error.status : 0
+  const data = 'details' in error ? error.details : null
+  const details =
+    data &&
+    typeof data === 'object' &&
+    'code' in data &&
+    data.code === 'PRICE_CHANGED' &&
+    'unitPriceMinor' in data &&
+    typeof data.unitPriceMinor === 'number'
+      ? { code: data.code, unitPriceMinor: data.unitPriceMinor }
+      : undefined
+  return { status, message: error.message, details }
+}
+async function profile(): Promise<{ id: string; name: string; email: string; role: string }> {
   const user = await api('auth/me')
   return { ...user, role: user.role.toLowerCase() }
 }
@@ -64,7 +86,7 @@ export async function restore() {
   try {
     await refresh()
   } catch (error) {
-    if (error.status === 401) return null
+    if (requestError(error).status === 401) return null
     throw error
   }
   return profile()

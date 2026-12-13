@@ -1,10 +1,11 @@
+import type { Pass } from '../../domain'
 import React, { useEffect, useMemo, useRef } from 'react'
 import { Calendar, MapPin } from 'lucide-react'
 import { CATEGORY_META, formatPrice, formatEventDate } from '../../domain'
 import { useGsap } from '../../motion'
 import { cn, Button, Badge, Card } from '../../ui'
 
-export function ProceduralBarcode({ seed }) {
+export function ProceduralBarcode({ seed }: { seed: string }) {
   const bars = useMemo(() => {
     const str = String(seed || 'STG')
     const result = []
@@ -24,10 +25,18 @@ export function ProceduralBarcode({ seed }) {
   )
 }
 
-export function TicketStubCard({ booking, canCancel, onCancel }) {
+export function TicketStubCard({
+  booking,
+  canCancel,
+  onCancel
+}: {
+  booking: Pass
+  canCancel: boolean
+  onCancel: () => void
+}) {
   const { gsap } = useGsap()
-  const cardRef = useRef(null)
-  const stampRef = useRef(null)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const stampRef = useRef<HTMLDivElement>(null)
   const prevStatusRef = useRef(booking.status)
 
   const ev = booking.eventSnapshot

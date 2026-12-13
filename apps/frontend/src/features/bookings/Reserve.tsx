@@ -1,15 +1,25 @@
+import type { Outcome } from '../../provider'
+import type { Show } from '../../domain'
 import React, { useState, useEffect, useRef } from 'react'
 import { Ticket, MapPin, Plus, Minus } from 'lucide-react'
 import { CATEGORY_META, formatPrice, formatEventDate } from '../../domain'
 import { useGsap } from '../../motion'
 import { cn, Button, Separator, Dialog } from '../../ui'
 
-export function BookingModal({ event, onClose, onConfirm }) {
+export function BookingModal({
+  event,
+  onClose,
+  onConfirm
+}: {
+  event: Show | null
+  onClose: () => void
+  onConfirm: (id: string, tickets: number) => Promise<Outcome>
+}) {
   const { gsap } = useGsap()
   const [tickets, setTickets] = useState(1)
   const [animatedTotal, setAnimatedTotal] = useState(event?.ticketPrice || 0)
   const [error, setError] = useState('')
-  const dotsRef = useRef(null)
+  const dotsRef = useRef<HTMLDivElement>(null)
   const prevTotalRef = useRef(event?.ticketPrice || 0)
 
   useEffect(() => {

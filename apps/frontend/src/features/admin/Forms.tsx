@@ -1,10 +1,22 @@
+import type { Outcome } from '../../provider'
+import type { Show, ShowForm } from '../../domain'
 import React, { useState, useEffect } from 'react'
 import { localDate } from '../../api'
 import { offsetDateIso } from '../../domain'
 import { Button, Input, Label, Select, Dialog } from '../../ui'
 
-export function EventFormModal({ open, initialEvent, onClose, onSave }) {
-  const [form, setForm] = useState({
+export function EventFormModal({
+  open,
+  initialEvent,
+  onClose,
+  onSave
+}: {
+  open: boolean
+  initialEvent: Show | null
+  onClose: () => void
+  onSave: (data: ShowForm) => Promise<Outcome>
+}) {
+  const [form, setForm] = useState<ShowForm>({
     eventCode: '',
     name: '',
     venue: '',
@@ -40,7 +52,7 @@ export function EventFormModal({ open, initialEvent, onClose, onSave }) {
     setError('')
   }, [initialEvent, open])
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     const res = await onSave(form)
     if (!res.ok) {
@@ -162,8 +174,16 @@ export function EventFormModal({ open, initialEvent, onClose, onSave }) {
   )
 }
 
-export function AddSeatsModal({ event, onClose, onConfirm }) {
-  const [seats, setSeats] = useState(25)
+export function AddSeatsModal({
+  event,
+  onClose,
+  onConfirm
+}: {
+  event: Show | null
+  onClose: () => void
+  onConfirm: (id: string, seats: number) => Promise<Outcome>
+}) {
+  const [seats, setSeats] = useState<number | string>(25)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -173,9 +193,9 @@ export function AddSeatsModal({ event, onClose, onConfirm }) {
 
   if (!event) return null
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    const res = await onConfirm(event.id, seats)
+    const res = await onConfirm(event.id, Number(seats))
     if (!res.ok) setError(res.error)
     else onClose()
   }

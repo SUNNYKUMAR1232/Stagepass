@@ -1,3 +1,4 @@
+import type { Show } from './domain'
 import React, { useState, useEffect, useMemo, useRef, useCallback, useContext } from 'react'
 import {
   Ticket,
@@ -20,7 +21,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { client } from './api'
 import { Pager } from './features/events/useCatalog'
 import { CATEGORY_META, formatPrice, isEventPast, canCancelBooking, formatEventDate } from './domain'
-import { EventBookingContext, EventBookingProvider, useEvents, useBookings } from './provider'
+import { useStagepassContext, EventBookingProvider, useEvents, useBookings } from './provider'
 import { useGsap } from './motion'
 import { StagepassLoader } from './intro'
 import { Button, Badge, Card, TabsList, TabsTrigger, AppShell, PageContainer, PageHeader } from './ui'
@@ -34,7 +35,7 @@ import { CraftShowcasePage } from './features/craft/Showcase'
 
 export function StagepassShell() {
   const { currentUser, logout, summary, loading, failure, busy, pending, retryBooking } =
-    useContext(EventBookingContext)
+    useStagepassContext()
   const finishIntro = useCallback(() => setShowLoader(false), [])
   useEffect(() => {
     if (!currentUser) {
@@ -65,15 +66,18 @@ export function StagepassShell() {
     setShowPastEvents,
     maxAvailablePrice,
     effectiveFilters
-  } = useContext(EventBookingContext).pages
+  } = useStagepassContext().pages
 
   const [authModalOpen, setAuthModalOpen] = useState(false)
-  const [bookingEvent, setBookingEvent] = useState(null)
+  const [bookingEvent, setBookingEvent] = useState<Show | null>(null)
   useEffect(() => {
     if (pending) setBookingEvent(null)
   }, [pending])
-  const [eventModalState, setEventModalState] = useState({ open: false, event: null })
-  const [seatsEvent, setSeatsEvent] = useState(null)
+  const [eventModalState, setEventModalState] = useState<{ open: boolean; event: Show | null }>({
+    open: false,
+    event: null
+  })
+  const [seatsEvent, setSeatsEvent] = useState<Show | null>(null)
 
   const pageContentRef = useRef(null)
   const eventGridRef = useRef(null)
@@ -134,7 +138,7 @@ export function StagepassShell() {
     return () => ctx.revert()
   }, [activePage, bookingFilter, gsap, showLoader])
 
-  const handleOpenBook = (ev) => {
+  const handleOpenBook = (ev: Show) => {
     if (!currentUser) {
       setAuthModalOpen(true)
       return
@@ -142,7 +146,8 @@ export function StagepassShell() {
     setBookingEvent(ev)
   }
 
-  const handleConfirmBooking = async (eventId, tickets) => {
+  const handleConfirmBooking = async (eventId: string, tickets: number) => {
+    if (!bookingEvent || bookingEvent.id !== eventId) return { ok: false as const, error: 'Select an event.' }
     const res = await bookTickets(eventId, tickets, bookingEvent.ticketPriceMinor)
     if ('details' in res && res.details?.code === 'PRICE_CHANGED') {
       const price = res.details.unitPriceMinor

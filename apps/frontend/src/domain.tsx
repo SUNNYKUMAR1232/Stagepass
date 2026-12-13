@@ -1,4 +1,15 @@
-export const CATEGORY_META = {
+import type { eventView, bookingView } from './api'
+export type Show = ReturnType<typeof eventView>
+export type Pass = ReturnType<typeof bookingView>
+export type ShowForm = Pick<Show, 'name' | 'eventCode' | 'category' | 'dateTime' | 'venue'> & {
+  ticketPrice: number | string
+  seatsAvailable: number | string
+}
+type Validation = { valid: true; error: null } | { valid: false; error: string }
+export const CATEGORY_META: Record<
+  string,
+  Record<'label' | 'badge' | 'strip' | 'glow' | 'bar' | 'dot', string>
+> = {
   concert: {
     label: 'Concert',
     badge: 'violet',
@@ -33,33 +44,37 @@ export const CATEGORY_META = {
   }
 }
 
-export function offsetDateIso(daysOffset, hours = 19, minutes = 30) {
+export function offsetDateIso(daysOffset: number, hours = 19, minutes = 30) {
   const d = new Date()
   d.setDate(d.getDate() + daysOffset)
   d.setHours(hours, minutes, 0, 0)
-  const pad = (n) => String(n).padStart(2, '0')
+  const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-export function formatPrice(amount) {
+export function formatPrice(amount: number) {
   return `$${Number(amount || 0).toLocaleString('en-US')}`
 }
 
 /** Pure domain helpers */
-export function isEventPast(event, now = new Date()) {
+export function isEventPast(event: Show, now = new Date()) {
   if (!event?.dateTime) return false
   return new Date(event.dateTime).getTime() <= now.getTime()
 }
 
-export function isEventSoldOut(event) {
+export function isEventSoldOut(event: Show) {
   return !event || event.seatsAvailable <= 0
 }
 
-export function canBookEvent(event, now = new Date()) {
+export function canBookEvent(event: Show, now = new Date()) {
   return Boolean(event) && !isEventPast(event, now) && !isEventSoldOut(event)
 }
 
-export function validateTicketBooking(event, tickets, now = new Date()) {
+export function validateTicketBooking(
+  event: Show | undefined,
+  tickets: number,
+  now = new Date()
+): Validation {
   if (!event) return { valid: false, error: 'Event not found.' }
   if (isEventPast(event, now)) {
     return { valid: false, error: 'Cannot book tickets for an event that has already started.' }
@@ -77,7 +92,7 @@ export function validateTicketBooking(event, tickets, now = new Date()) {
   return { valid: true, error: null }
 }
 
-export function validateEventForm(data, existingEvents, editingId = null) {
+export function validateEventForm(data: ShowForm, existingEvents: Show[], editingId?: string): Validation {
   const code = (data.eventCode || '').trim().toUpperCase()
   if (!code) return { valid: false, error: 'Event code is required.' }
   const duplicate = existingEvents.find((e) => e.eventCode.toUpperCase() === code && e.id !== editingId)
@@ -101,7 +116,12 @@ export function validateEventForm(data, existingEvents, editingId = null) {
   return { valid: true, error: null }
 }
 
-export function canCancelBooking(booking, liveEvent, currentUserId, now = new Date()) {
+export function canCancelBooking(
+  booking: Pass,
+  liveEvent: Pick<Show, 'dateTime'> | undefined,
+  currentUserId: string,
+  now = new Date()
+) {
   if (!booking || !currentUserId) return false
   if (booking.userId !== currentUserId) return false
   if (booking.status !== 'confirmed') return false
@@ -110,7 +130,7 @@ export function canCancelBooking(booking, liveEvent, currentUserId, now = new Da
   return new Date(eventDate).getTime() > now.getTime()
 }
 
-export function formatEventDate(isoString) {
+export function formatEventDate(isoString: string) {
   const d = new Date(isoString)
   if (Number.isNaN(d.getTime())) {
     return { month: 'TBD', day: '--', full: 'TBD', time: '--:--' }

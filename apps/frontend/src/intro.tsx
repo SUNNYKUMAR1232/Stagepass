@@ -8,9 +8,9 @@ import { useGsap } from './motion'
 
 export const LOADER_LETTERS = 'STAGEPASS'.split('')
 
-export function StagepassLoader({ onComplete }) {
+export function StagepassLoader({ onComplete }: { onComplete: () => void }) {
   const { gsap, reducedMotion } = useGsap()
-  const rootRef = useRef(null)
+  const rootRef = useRef<HTMLDivElement>(null)
   const [percent, setPercent] = useState(0)
   const [statusText, setStatusText] = useState('CALIBRATING STAGE LIGHTS...')
   const completedRef = useRef(false)

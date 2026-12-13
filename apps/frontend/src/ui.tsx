@@ -3,7 +3,7 @@ import { CheckCircle2, AlertCircle, X } from 'lucide-react'
 import { useToast } from './provider'
 import { useGsap } from './motion'
 
-export function cn(...classes) {
+export function cn(...classes: (string | false | null | undefined)[]) {
   return classes.filter(Boolean).join(' ')
 }
 
@@ -15,7 +15,7 @@ export function Button({
   type = 'button',
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: string; size?: string }) {
-  const variants = {
+  const variants: Record<string, string> = {
     primary:
       'bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-950 dark:hover:bg-zinc-200 shadow-sm',
     secondary:
@@ -26,7 +26,7 @@ export function Button({
     destructive: 'bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-500 shadow-sm'
   }
 
-  const sizes = {
+  const sizes: Record<string, string> = {
     sm: 'h-8 px-3 text-xs rounded-lg gap-1.5',
     md: 'h-9 px-4 text-sm rounded-lg gap-2',
     lg: 'h-11 px-6 text-sm rounded-xl gap-2',
@@ -49,8 +49,12 @@ export function Button({
   )
 }
 
-export function Badge({ variant = 'default', className = '', children }) {
-  const variants = {
+export function Badge({
+  variant = 'default',
+  className = '',
+  children
+}: React.HTMLAttributes<HTMLDivElement> & { variant?: string }) {
+  const variants: Record<string, string> = {
     default: 'bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-950',
     secondary: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
     outline: 'border border-zinc-200 text-zinc-700 dark:border-zinc-700 dark:text-zinc-300',
@@ -75,7 +79,7 @@ export function Badge({ variant = 'default', className = '', children }) {
   )
 }
 
-export function Card({ className = '', children, ...props }) {
+export function Card({ className = '', children, ...props }: React.HTMLAttributes<HTMLDivElement> & {}) {
   return (
     <div
       className={cn(
@@ -89,23 +93,23 @@ export function Card({ className = '', children, ...props }) {
   )
 }
 
-export function CardHeader({ className = '', children }) {
+export function CardHeader({ className = '', children }: React.HTMLAttributes<HTMLDivElement> & {}) {
   return <div className={cn('p-6 pb-3 space-y-1', className)}>{children}</div>
 }
 
-export function CardTitle({ className = '', children }) {
+export function CardTitle({ className = '', children }: React.HTMLAttributes<HTMLDivElement> & {}) {
   return <h3 className={cn('text-lg font-semibold tracking-tight', className)}>{children}</h3>
 }
 
-export function CardDescription({ className = '', children }) {
+export function CardDescription({ className = '', children }: React.HTMLAttributes<HTMLDivElement> & {}) {
   return <p className={cn('text-sm text-zinc-500 dark:text-zinc-400', className)}>{children}</p>
 }
 
-export function CardContent({ className = '', children }) {
+export function CardContent({ className = '', children }: React.HTMLAttributes<HTMLDivElement> & {}) {
   return <div className={cn('p-6 pt-3', className)}>{children}</div>
 }
 
-export function Input({ className = '', ...props }) {
+export function Input({ className = '', ...props }: React.ComponentProps<'input'>) {
   return (
     <input
       className={cn(
@@ -117,7 +121,7 @@ export function Input({ className = '', ...props }) {
   )
 }
 
-export function Label({ className = '', children, ...props }) {
+export function Label({ className = '', children, ...props }: React.ComponentProps<'label'>) {
   return (
     <label className={cn('text-xs font-medium text-zinc-700 dark:text-zinc-300', className)} {...props}>
       {children}
@@ -125,7 +129,7 @@ export function Label({ className = '', children, ...props }) {
   )
 }
 
-export function Select({ className = '', children, ...props }) {
+export function Select({ className = '', children, ...props }: React.ComponentProps<'select'>) {
   return (
     <select
       className={cn(
@@ -155,7 +159,7 @@ export function Progress({ value = 0, className = '', indicatorClassName = 'bg-v
   )
 }
 
-export function TabsList({ className = '', children }) {
+export function TabsList({ className = '', children }: React.HTMLAttributes<HTMLDivElement> & {}) {
   return (
     <div
       className={cn(
@@ -168,7 +172,12 @@ export function TabsList({ className = '', children }) {
   )
 }
 
-export function TabsTrigger({ active, onClick, className = '', children }) {
+export function TabsTrigger({
+  active,
+  onClick,
+  className = '',
+  children
+}: React.HTMLAttributes<HTMLDivElement> & { active: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
@@ -194,20 +203,30 @@ export function Dialog({
   children,
   footer = null,
   maxWidth = 'max-w-md'
+}: React.HTMLAttributes<HTMLDivElement> & {
+  open: boolean
+  onClose: () => void
+  title: React.ReactNode
+  description?: React.ReactNode
+  footer?: React.ReactNode
+  maxWidth?: string
 }) {
   const { gsap } = useGsap()
-  const panelRef = useRef(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const titleId = React.useId()
 
   useEffect(() => {
     if (!open) return
     const previous = document.activeElement
     const panel = panelRef.current
+    if (!panel) return
     const controls = () => [
-      ...panel.querySelectorAll('button:enabled,input:enabled,select:enabled,a[href],textarea:enabled')
+      ...panel.querySelectorAll<HTMLElement>(
+        'button:enabled,input:enabled,select:enabled,a[href],textarea:enabled'
+      )
     ]
     controls()[0]?.focus()
-    function contain(event) {
+    const contain = (event: KeyboardEvent) => {
       if (event.key !== 'Tab') return
       const items = controls()
       const first = items[0],
@@ -229,7 +248,7 @@ export function Dialog({
 
   useEffect(() => {
     if (!open) return
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', onKey)
@@ -335,7 +354,11 @@ export function ToastViewport() {
   )
 }
 
-export function AppShell({ theme, header, children }) {
+export function AppShell({
+  theme,
+  header,
+  children
+}: React.HTMLAttributes<HTMLDivElement> & { theme: string; header: React.ReactNode }) {
   return (
     <div className={theme === 'dark' ? 'dark' : ''}>
       <div className="min-h-screen bg-[#FAFAFA] text-zinc-950 dark:bg-[#09090B] dark:text-zinc-50 transition-colors duration-200 flex flex-col">
@@ -352,11 +375,21 @@ export function AppShell({ theme, header, children }) {
   )
 }
 
-export function PageContainer({ className = '', children }) {
+export function PageContainer({ className = '', children }: React.HTMLAttributes<HTMLDivElement> & {}) {
   return <div className={cn('mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8', className)}>{children}</div>
 }
 
-export function PageHeader({ eyebrow, title, description, actions }) {
+export function PageHeader({
+  eyebrow,
+  title,
+  description,
+  actions
+}: React.HTMLAttributes<HTMLDivElement> & {
+  eyebrow?: string
+  title: string
+  description?: React.ReactNode
+  actions?: React.ReactNode
+}) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
       <div className="space-y-1">

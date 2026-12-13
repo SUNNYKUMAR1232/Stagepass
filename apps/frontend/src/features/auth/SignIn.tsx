@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { useAuth } from '../../provider'
 import { Button, Input, Label, TabsList, TabsTrigger, Dialog } from '../../ui'
 
-export function AuthModal({ open, onClose }) {
+export function AuthModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { login, register } = useAuth()
   const [mode, setMode] = useState('login')
   const [name, setName] = useState('')
@@ -10,7 +10,7 @@ export function AuthModal({ open, onClose }) {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
     const res = await (mode === 'login' ? login(email, password) : register(name, email, password))

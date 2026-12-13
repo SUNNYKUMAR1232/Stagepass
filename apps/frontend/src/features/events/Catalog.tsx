@@ -1,3 +1,4 @@
+import type { Show } from '../../domain'
 import React, { useState, useEffect, useRef } from 'react'
 import { Ticket, Calendar, MapPin, Search, Sparkles, Flame, ArrowRight, RotateCcw, Clock } from 'lucide-react'
 import {
@@ -11,9 +12,17 @@ import {
 import { useGsap } from '../../motion'
 import { cn, Button, Badge, Card, Input, Label, Progress } from '../../ui'
 
-export function FeaturedHero({ event, onBook, animateTrigger }) {
+export function FeaturedHero({
+  event,
+  onBook,
+  animateTrigger
+}: {
+  event: Show | undefined
+  onBook: () => void
+  animateTrigger: boolean
+}) {
   const { gsap } = useGsap()
-  const heroRef = useRef(null)
+  const heroRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!gsap || !heroRef.current || !animateTrigger) return
@@ -45,7 +54,7 @@ export function FeaturedHero({ event, onBook, animateTrigger }) {
     ((event.totalSeats - event.seatsAvailable) / Math.max(event.totalSeats, 1)) * 100
   )
 
-  const handleMouseMove = (e) => {
+  const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
     if (!gsap || !heroRef.current) return
     const rect = heroRef.current.getBoundingClientRect()
     const rx = ((e.clientY - rect.top) / rect.height - 0.5) * -4
@@ -177,7 +186,19 @@ export function FeaturedHero({ event, onBook, animateTrigger }) {
   )
 }
 
-export function FilterDock({ filters, onChange, onReset, maxAvailablePrice, resultCount }) {
+export function FilterDock({
+  filters,
+  onChange,
+  onReset,
+  maxAvailablePrice,
+  resultCount
+}: {
+  filters: import('./search').Filters & { maxPrice: number }
+  onChange: (filters: import('./search').Filters) => void
+  onReset: () => void
+  maxAvailablePrice: number
+  resultCount: number
+}) {
   const categories = [
     { id: 'all', label: 'All Events' },
     { id: 'concert', label: 'Concert' },
@@ -283,7 +304,7 @@ export function FilterDock({ filters, onChange, onReset, maxAvailablePrice, resu
  * Self-contained 16:9 atmospheric stage artwork per category (with optional imageUrl support).
  * Guarantees zero broken images while delivering a concert-poster visual header.
  */
-export function EventCardMedia({ event }) {
+export function EventCardMedia({ event }: { event: Show & { imageUrl?: string } }) {
   const [imgFailed, setImgFailed] = useState(false)
 
   if (event.imageUrl && !imgFailed) {
@@ -481,7 +502,7 @@ export function EventCardMedia({ event }) {
   )
 }
 
-export function EventCard({ event, onBook }) {
+export function EventCard({ event, onBook }: { event: Show; onBook: () => void }) {
   const meta = CATEGORY_META[event.category] || CATEGORY_META.concert
   const dateInfo = formatEventDate(event.dateTime)
   const past = isEventPast(event)

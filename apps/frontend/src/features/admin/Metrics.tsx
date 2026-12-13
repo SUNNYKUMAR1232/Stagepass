@@ -2,7 +2,19 @@ import React, { useState, useEffect } from 'react'
 import { useGsap } from '../../motion'
 import { Card, CardContent } from '../../ui'
 
-export function KpiCard({ label, value = null, numericValue, prefix = '', icon: Icon }) {
+export function KpiCard({
+  label,
+  value = null,
+  numericValue,
+  prefix = '',
+  icon: Icon
+}: {
+  label: string
+  value?: React.ReactNode
+  numericValue?: number
+  prefix?: string
+  icon: React.ElementType
+}) {
   const { gsap } = useGsap()
   const [displayNum, setDisplayNum] = useState(numericValue ?? 0)
 

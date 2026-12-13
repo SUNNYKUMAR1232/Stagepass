@@ -14,11 +14,19 @@ import {
   PageHeader
 } from '../../ui'
 
-export function CraftShowcasePage({ theme, onToggleTheme, onReplayIntro }) {
+export function CraftShowcasePage({
+  theme,
+  onToggleTheme,
+  onReplayIntro
+}: {
+  theme: string
+  onToggleTheme: () => void
+  onReplayIntro: () => void
+}) {
   const { gsap } = useGsap()
   const [stampDemoActive, setStampDemoActive] = useState(false)
-  const demoStubRef = useRef(null)
-  const demoStampRef = useRef(null)
+  const demoStubRef = useRef<HTMLDivElement>(null)
+  const demoStampRef = useRef<HTMLDivElement>(null)
 
   const triggerStampTest = () => {
     setStampDemoActive(true)
