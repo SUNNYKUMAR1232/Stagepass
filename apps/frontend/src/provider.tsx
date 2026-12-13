@@ -65,14 +65,14 @@ function useStagepass() {
   const register = (name, email, password) => run(() => signIn(email, password, name), 'Account created', false)
   const logout = () => run(signOut, 'Signed out', false)
 
-  function save(form, id?: string) {
+  function save(form, id?: string, version?: number) {
     const check = validateEventForm(form, pages.inventory.items, id)
     if (!check.valid) return { ok: false, error: check.error }
     if (new Date(form.dateTime) <= new Date()) return { ok: false, error: 'Choose a future start time.' }
     const { name, venue, category, eventCode } = form
     const data = { name, venue, category, startsAt: new Date(form.dateTime).toISOString(),
       ticketPriceMinor: Math.round(Number(form.ticketPrice) * 100) }
-    return id ? run(() => api('events/' + id, 'PUT', data), 'Event updated')
+    return id ? run(() => api('events/' + id, 'PUT', { ...data, version }), 'Event updated')
       : run(() => api('events', 'POST', { ...data, eventCode, totalSeats: Number(form.seatsAvailable) }), 'Event published')
   }
 
@@ -109,7 +109,7 @@ function useStagepass() {
   const value = {
     currentUser, login, register, logout, busy, events, bookings, bookTickets,
     pending, retryBooking: () => submitBooking(pending),
-    createEvent: form => save(form), updateEvent: (id, form) => save(form, id),
+    createEvent: form => save(form), updateEvent: (id: string, form, version: number) => save(form, id, version),
     deleteEvent: id => window.confirm('Archive this event? Existing passes will remain in booking history.') &&
       run(() => api('events/' + id, 'DELETE'), 'Event archived'),
     addSeats: (id, seats) => run(() => api('events/' + id + '/add-seats', 'POST', { seats: Number(seats) }), 'Seats added'),

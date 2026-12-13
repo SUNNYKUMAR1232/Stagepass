@@ -20,7 +20,7 @@ const creation = fields.extend({
   eventCode: z.string().trim().regex(/^[a-zA-Z0-9_-]{1,64}$/).toUpperCase(),
   totalSeats: integer
 })
-const edits = fields.partial().refine(data => Object.keys(data).length > 0)
+const edits = fields.partial().extend({ version: integer.positive() }).refine(data => Object.keys(data).length > 1)
 const numeric = z.string().regex(/^\d+$/).transform(Number).pipe(integer)
 const filters = z.strictObject({
   upcoming: z.literal('true').optional(),
@@ -127,10 +127,14 @@ export class EventsController {
   @Put(':id')
   @UseGuards(AdminGuard)
   async update(@Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
-    const data = parse(edits, body)
+    const { version, ...data } = parse(edits, body)
     return this.db.$transaction(async tx => {
-      const result = await tx.event.updateMany({ where: { id, deletedAt: null }, data })
-      if (!result.count) throw new NotFoundException()
+      const result = await tx.event.updateMany({ where: { id, deletedAt: null, version },
+        data: { ...data, version: { increment: 1 } } })
+      if (!result.count) {
+        if (!await tx.event.count({ where: { id, deletedAt: null } })) throw new NotFoundException()
+        throw new ConflictException('Another admin edited this event. Reopen the editor to review the latest details.')
+      }
       return present(await tx.event.findUniqueOrThrow({ where: { id }, include: { inventory: true } }))
     })
   }

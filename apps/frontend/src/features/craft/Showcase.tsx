@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react'
 import { Sparkles, Sun, Moon, Play, Check, Cpu, Boxes, Compass } from 'lucide-react'
-import { useAuth, useEvents, useBookings } from '../../provider'
+
 import { useGsap } from '../../motion'
 import { Button, Badge, Card, CardHeader, CardTitle, CardDescription, CardContent, PageContainer, PageHeader } from '../../ui'
 

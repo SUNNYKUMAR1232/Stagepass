@@ -27,7 +27,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
       APP_ORIGIN: ${APP_ORIGIN:?set HTTPS APP_ORIGIN}
       METRICS_TOKEN: ${METRICS_TOKEN:-}
-      TRUSTED_PROXY: ${TRUSTED_PROXY:-}
+      TRUSTED_PROXY: web-hop
     depends_on:
       migrate: { condition: service_completed_successfully }
     healthcheck:
@@ -37,6 +37,8 @@ services:
       retries: 12
   web:
     build: { context: ., target: web }
+    environment:
+      EDGE_PROXY_IP: ${EDGE_PROXY_IP:-127.0.0.1}
     restart: unless-stopped
     ports: ["127.0.0.1:8180:8080"]
     depends_on:

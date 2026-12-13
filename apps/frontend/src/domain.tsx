@@ -1,5 +1,3 @@
-import React, {  } from 'react'
-import { Ticket } from 'lucide-react'
 
 export const CATEGORY_META = {
   concert: {

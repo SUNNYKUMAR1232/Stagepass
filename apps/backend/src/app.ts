@@ -1,5 +1,5 @@
 import 'reflect-metadata'
-import { Controller, Get, Injectable, Module, ServiceUnavailableException } from '@nestjs/common'
+import { Controller, Get, Module, ServiceUnavailableException } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify'
 import { Database } from './database'
@@ -45,7 +45,7 @@ class AppModule {}
 export async function createApp() {
   const adapter = new FastifyAdapter({
     bodyLimit: 32768, requestTimeout: 15000, genReqId: () => randomUUID(),
-    trustProxy: process.env.TRUSTED_PROXY || false
+    trustProxy: process.env.TRUSTED_PROXY === 'web-hop' ? (_address, hop) => hop === 0 : process.env.TRUSTED_PROXY || false
   })
   const server = adapter.getInstance()
   server.register(cookie)

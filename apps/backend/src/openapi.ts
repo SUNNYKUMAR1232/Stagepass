@@ -12,7 +12,7 @@ const bodies: Record<string, Record<string, SchemaObject>> = {
   'POST /api/auth/register': { ...credentials, name: text },
   'POST /api/auth/login': credentials,
   'POST /api/events': { ...event, eventCode: { ...text, pattern: '^[a-zA-Z0-9_-]{1,64}$' }, totalSeats: price },
-  'PUT /api/events/{id}': event,
+  'PUT /api/events/{id}': { ...event, version: positive },
   'POST /api/events/{id}/book': { ticketCount: positive, expectedUnitPriceMinor: price },
   'POST /api/events/{id}/add-seats': { seats: positive }
 }
@@ -51,9 +51,9 @@ export function exposeContract(app: NestFastifyApplication) {
       for (const [name, schema] of Object.entries(filters)) params.push({ name, in: 'query', schema })
       const properties = bodies[method.toUpperCase() + ' ' + path]
       if (properties) {
-        const required = method === 'put' ? undefined : Object.keys(properties).filter(k => k !== 'featured')
+        const required = method === 'put' ? ['version'] : Object.keys(properties).filter(k => k !== 'featured')
         op.requestBody = { required: true, content: { 'application/json': { schema: {
-          type: 'object', properties, required, additionalProperties: false, minProperties: 1
+          type: 'object', properties, required, additionalProperties: false, minProperties: method === 'put' ? 2 : 1
         } } } }
       } else delete op.requestBody
       op.responses.default = { description: 'Request error', content: { 'application/json': { schema: {

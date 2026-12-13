@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { Ticket } from 'lucide-react'
+
 import { useGsap } from './motion'
 
 // ============================================================================

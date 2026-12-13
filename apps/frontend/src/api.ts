@@ -93,7 +93,7 @@ export function bookingView(row: BookingRow) {
 
 export type EventRow = {
   id: string; name: string; venue: string; eventCode: string; category: string; startsAt: string
-  availableSeats: number; totalSeats: number; ticketPriceMinor: number; featured: boolean
+  availableSeats: number; totalSeats: number; ticketPriceMinor: number; featured: boolean; version: number
 }
 export type BookingRow = {
   id: string; userId: string; eventId: string; status: string; totalPriceMinor: string; ticketCount: number

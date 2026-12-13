@@ -509,7 +509,7 @@ export function StagepassShell() {
         onClose={() => setEventModalState({ open: false, event: null })}
         onSave={(data) =>
           eventModalState.event
-            ? updateEvent(eventModalState.event.id, data)
+            ? updateEvent(eventModalState.event.id, data, eventModalState.event.version)
             : createEvent(data)
         }
       />

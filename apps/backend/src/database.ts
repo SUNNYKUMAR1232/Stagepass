@@ -1,6 +1,6 @@
-import { Injectable } from '@nestjs/common'
+import { Injectable, ConflictException } from '@nestjs/common'
 import { Prisma, PrismaClient } from '@prisma/client'
-import { ConflictException } from '@nestjs/common'
+
 
 // Call after the inventory write. CURRENT_TIMESTAMP would ignore time spent waiting for locks.
 export async function checkShowtime(tx: Prisma.TransactionClient, startsAt: Date) {
