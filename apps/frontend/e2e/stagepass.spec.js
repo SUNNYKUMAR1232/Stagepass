@@ -136,7 +136,23 @@ test('publish and edit a show, then reserve and cancel a pass', async ({ page })
   const code = capture ? 'STG-' + tag.slice(0, 6).toUpperCase() : tag
   const title = capture ? 'Midnight Resonance' : 'Live ' + tag
   const samples = []
+  async function audit(name) {
+    if (!(await page.evaluate(() => !!window.axe))) {
+      await page.route('**/test-axe.js', route => route.fulfill({
+        path: require.resolve('axe-core/axe.min.js'), contentType: 'application/javascript'
+      }), { times: 1 })
+      await page.addScriptTag({ url: '/test-axe.js' })
+    }
+    const findings = await page.evaluate(async () => {
+      const { violations } = await window.axe.run(document, {
+        runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }
+      })
+      return violations.map(rule => [rule.id, ...rule.nodes.map(node => node.html.slice(0, 130))])
+    })
+    expect.soft(findings, name).toEqual([])
+  }
   async function screenshot(name) {
+    await audit(name)
     if (!capture) return
     await page.waitForTimeout(4400)
     await page.evaluate(() => window.scrollTo(0, 0))
@@ -202,6 +218,7 @@ test('publish and edit a show, then reserve and cancel a pass', async ({ page })
     await opener.click()
     await expect(dialog).toHaveAccessibleName('Sign in to STAGEPASS')
     await expect(dialog.getByLabel('Email')).toBeVisible()
+    await audit('sign in')
     await dialog.getByLabel('Close dialog').focus()
     await page.keyboard.press('Shift+Tab')
     await expect(dialog.locator('[type=submit]')).toBeFocused()
@@ -233,6 +250,7 @@ test('publish and edit a show, then reserve and cancel a pass', async ({ page })
     await authenticate(buyer, true)
     await expect(button('Admin Studio')).toHaveCount(0)
     await page.getByPlaceholder(/Search by event/).fill(code)
+    await audit('catalog')
     if (capture) await page.getByPlaceholder(/Search by event/).fill(title)
     await button('Book Pass').click()
     await screenshot('reserve')
