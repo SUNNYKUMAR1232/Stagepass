@@ -1,64 +1,247 @@
 name: Stagepass
-on: [push, pull_request]
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
 permissions:
   contents: read
-  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ghcr.io/sunnykumar1232/stagepass
+  CADDY_IMAGE_NAME: ghcr.io/sunnykumar1232/stagepass-caddy
+
 jobs:
-  caddy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+  # ==========================================
+  # Application tests
+  # ==========================================
+  test:
+    name: Test and Build
     runs-on: ubuntu-latest
+
+    env:
+      DATABASE_URL: postgresql://stagepass:localonly@127.0.0.1:5434/stagepass
+
     steps:
-      - uses: actions/checkout@v4
-      - name: Log in to GHCR
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Security audit
+        run: npm audit --audit-level=high
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: UI tests
+        run: npm run test:ui
+
+      - name: Start PostgreSQL
+        run: docker compose up -d --wait db
+
+      - name: Build application
+        run: npm run build
+
+      - name: Database migration
+        run: npm run db
+
+      - name: Run tests
+        run: npm test
+
+      - name: Load testing
+        run: npm run test:load
+
+      - name: End-to-end tests
+        run: npm run e2e -w frontend
+
+      - name: Build patched Caddy for release check
+        run: |
+          docker build \
+            -f deploy/Caddy.Dockerfile \
+            -t stagepass-caddy:ci .
+
+      - name: Verify release
+        run: node deploy/check.cjs
+        env:
+          CADDY_IMAGE: stagepass-caddy:ci
+
+  # ==========================================
+  # Security scanning
+  # ==========================================
+  scan:
+    name: Security Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Scan tracked files for secrets
+        run: |
+          docker run --rm \
+            -v "$PWD:/repo:ro" \
+            aquasec/trivy:0.69.3 fs \
+            --scanners secret \
+            --exit-code 1 /repo
+
+      - name: Build and scan release images
+        run: |
+          docker build \
+            -f deploy/Caddy.Dockerfile \
+            -t stagepass-caddy:ci .
+
+          for target in api web; do
+            docker build \
+              --build-arg CADDY_IMAGE=stagepass-caddy:ci \
+              --target "$target" \
+              -t "stagepass-$target:ci" .
+
+            docker image save \
+              "stagepass-$target:ci" \
+              -o "$RUNNER_TEMP/$target.tar"
+
+            docker run --rm \
+              -v "$RUNNER_TEMP/$target.tar:/image.tar:ro" \
+              aquasec/trivy:0.69.3 image \
+              --input /image.tar \
+              --scanners vuln \
+              --severity HIGH,CRITICAL \
+              --ignore-unfixed \
+              --exit-code 1
+          done
+
+  # ==========================================
+  # Publish patched Caddy image
+  # ==========================================
+  caddy:
+    name: Publish Caddy to GHCR
+    needs: [test, scan]
+    runs-on: ubuntu-latest
+
+    if: >
+      github.ref == 'refs/heads/main' &&
+      github.event_name != 'pull_request'
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and publish patched Caddy
-        run: |
-          owner=$(printf '%s' '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')
-          image=ghcr.io/$owner/stagepass-caddy
-          docker build -f deploy/Caddy.Dockerfile -t "$image:${{ github.sha }}" -t "$image:latest" .
-          docker push "$image:${{ github.sha }}"
-          docker push "$image:latest"
-  test:
-    runs-on: ubuntu-latest
-    env:
-      DATABASE_URL: postgresql://stagepass:localonly@127.0.0.1:5434/stagepass
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+
+      - name: Build and publish Caddy
+        uses: docker/build-push-action@v6
         with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm audit --audit-level=high
-      - run: npm run lint
-      - run: npm run format:check
-      - run: npm run test:ui
-      - run: docker compose up -d --wait db
-      - run: npm run build
-      - run: npm run db
-      - run: npm test
-      - run: npm run test:load
-      - run: npm run e2e -w frontend
-      - name: Build patched Caddy for release check
-        run: docker build -f deploy/Caddy.Dockerfile -t stagepass-caddy:ci .
-      - run: node deploy/check.cjs
-        env:
-          CADDY_IMAGE: stagepass-caddy:ci
-  scan:
+          context: .
+          file: deploy/Caddy.Dockerfile
+          push: true
+          tags: |
+            ${{ env.CADDY_IMAGE_NAME }}:latest
+            ${{ env.CADDY_IMAGE_NAME }}:${{ github.sha }}
+          cache-from: type=gha,scope=stagepass-caddy
+          cache-to: type=gha,mode=max,scope=stagepass-caddy
+
+  # ==========================================
+  # Publish combined Stagepass application
+  # ==========================================
+  publish:
+    name: Publish Stagepass to GHCR
+    needs: [test, scan]
     runs-on: ubuntu-latest
+
+    if: >
+      github.ref == 'refs/heads/main' &&
+      github.event_name != 'pull_request'
+
+    permissions:
+      contents: read
+      packages: write
+
+    concurrency:
+      group: stagepass-production-image
+      cancel-in-progress: true
+
     steps:
-      - uses: actions/checkout@v4
-      - name: Scan tracked files for secrets
-        run: docker run --rm -v "$PWD:/repo:ro" aquasec/trivy:0.69.3 fs --scanners secret --exit-code 1 /repo
-      - name: Build and inspect release images
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build combined application image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          target: runtime
+          platforms: linux/amd64
+          load: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:latest
+            ${{ env.IMAGE_NAME }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=stagepass-runtime
+          cache-to: type=gha,mode=max,scope=stagepass-runtime
+
+      - name: Scan production image
         run: |
-          docker build -f deploy/Caddy.Dockerfile -t stagepass-caddy:ci .
-          for target in api web; do
-            docker build --build-arg CADDY_IMAGE=stagepass-caddy:ci --target "$target" -t "stagepass-$target:ci" .
-            docker image save "stagepass-$target:ci" -o "$RUNNER_TEMP/$target.tar"
-            docker run --rm -v "$RUNNER_TEMP/$target.tar:/image.tar:ro" aquasec/trivy:0.69.3 image --input /image.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
-          done
+          docker image save \
+            "${IMAGE_NAME}:${GITHUB_SHA}" \
+            -o "$RUNNER_TEMP/runtime.tar"
+
+          docker run --rm \
+            -v "$RUNNER_TEMP/runtime.tar:/image.tar:ro" \
+            aquasec/trivy:0.69.3 image \
+            --input /image.tar \
+            --scanners vuln \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --exit-code 1
+
+      - name: Push production image to GHCR
+        run: |
+          docker push "${IMAGE_NAME}:${GITHUB_SHA}"
+          docker push "${IMAGE_NAME}:latest"
+
+      - name: Deployment summary
+        run: |
+          echo "## Stagepass image published" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Production image" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`${IMAGE_NAME}:latest\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Versioned image" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`${IMAGE_NAME}:${GITHUB_SHA}\`" >> "$GITHUB_STEP_SUMMARY"
