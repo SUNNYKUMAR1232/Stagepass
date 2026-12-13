@@ -62,8 +62,8 @@ export function Badge({
     success: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-400 border border-emerald-500/30',
     violet: 'bg-violet-500/15 text-violet-800 dark:text-violet-300 border border-violet-500/30',
     cyan: 'bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 border border-cyan-500/30',
-    lime: 'bg-lime-500/15 text-lime-700 dark:text-lime-300 border border-lime-500/30',
-    amber: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30'
+    lime: 'bg-lime-500/15 text-lime-800 dark:text-lime-300 border border-lime-500/30',
+    amber: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30'
   }
 
   return (
