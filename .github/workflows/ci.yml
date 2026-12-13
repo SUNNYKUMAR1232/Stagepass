@@ -2,7 +2,25 @@ name: Stagepass
 on: [push, pull_request]
 permissions:
   contents: read
+  packages: write
 jobs:
+  caddy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and publish patched Caddy
+        run: |
+          image=ghcr.io/${{ github.repository_owner }}/stagepass-caddy
+          docker build -f deploy/Caddy.Dockerfile -t "$image:${{ github.sha }}" -t "$image:latest" .
+          docker push "$image:${{ github.sha }}"
+          docker push "$image:latest"
   test:
     runs-on: ubuntu-latest
     env:
@@ -24,7 +42,11 @@ jobs:
       - run: npm test
       - run: npm run test:load
       - run: npm run e2e -w frontend
+      - name: Build patched Caddy for release check
+        run: docker build -f deploy/Caddy.Dockerfile -t stagepass-caddy:ci .
       - run: node deploy/check.cjs
+        env:
+          CADDY_IMAGE: stagepass-caddy:ci
   scan:
     runs-on: ubuntu-latest
     steps:
@@ -33,8 +55,9 @@ jobs:
         run: docker run --rm -v "$PWD:/repo:ro" aquasec/trivy:0.69.3 fs --scanners secret --exit-code 1 /repo
       - name: Build and inspect release images
         run: |
+          docker build -f deploy/Caddy.Dockerfile -t stagepass-caddy:ci .
           for target in api web; do
-            docker build --target "$target" -t "stagepass-$target:ci" .
+            docker build --build-arg CADDY_IMAGE=stagepass-caddy:ci --target "$target" -t "stagepass-$target:ci" .
             docker image save "stagepass-$target:ci" -o "$RUNNER_TEMP/$target.tar"
             docker run --rm -v "$RUNNER_TEMP/$target.tar:/image.tar:ro" aquasec/trivy:0.69.3 image --input /image.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
           done

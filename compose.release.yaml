@@ -14,13 +14,21 @@ services:
       interval: 3s
       retries: 20
   migrate:
-    build: { context: ., target: migrate }
+    build:
+      context: .
+      target: migrate
+      args:
+        CADDY_IMAGE: ${CADDY_IMAGE:-ghcr.io/sunnykumar1232/stagepass-caddy:latest}
     environment:
       DATABASE_URL: &database postgresql://stagepass:${DB_PASSWORD}@db:5432/stagepass
     depends_on:
       db: { condition: service_healthy }
   api:
-    build: { context: ., target: api }
+    build:
+      context: .
+      target: api
+      args:
+        CADDY_IMAGE: ${CADDY_IMAGE:-ghcr.io/sunnykumar1232/stagepass-caddy:latest}
     restart: unless-stopped
     environment:
       DATABASE_URL: *database
@@ -36,7 +44,11 @@ services:
       timeout: 4s
       retries: 12
   web:
-    build: { context: ., target: web }
+    build:
+      context: .
+      target: web
+      args:
+        CADDY_IMAGE: ${CADDY_IMAGE:-ghcr.io/sunnykumar1232/stagepass-caddy:latest}
     environment:
       EDGE_PROXY_IP: ${EDGE_PROXY_IP:-127.0.0.1}
     restart: unless-stopped
