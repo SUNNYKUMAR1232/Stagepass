@@ -203,7 +203,7 @@ export function Dialog({
   children,
   footer = null,
   maxWidth = 'max-w-md'
-}: React.HTMLAttributes<HTMLDivElement> & {
+}: Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> & {
   open: boolean
   onClose: () => void
   title: React.ReactNode
@@ -285,7 +285,7 @@ export function Dialog({
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 p-5 pb-3 border-b border-zinc-200 dark:border-zinc-800">
+        <div className="dialog-header flex items-start justify-between gap-4 p-5 pb-3 border-b border-zinc-200 dark:border-zinc-800">
           <div>
             <h3 id={titleId} className="text-base font-semibold tracking-tight">
               {title}
@@ -302,7 +302,7 @@ export function Dialog({
           </button>
         </div>
 
-        <div className="p-5 max-h-[72vh] overflow-y-auto">{children}</div>
+        <div className="dialog-body p-5 max-h-[72vh] overflow-y-auto">{children}</div>
 
         {footer && (
           <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60">
