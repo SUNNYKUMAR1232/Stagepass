@@ -10,11 +10,11 @@ The findings below record the original audit at 03baaa6. Use this update for the
 | 2–3 · Price and cutoff | Fixed in 9db9d6c and 1d5d0bf. Booking now requires the displayed unit price. The database clock is checked after inventory lock waits. |
 | 4 · Browser retries | Fixed the two tested scenarios in 366d3b6. Recovery is scoped to one tab and account. The user must explicitly retry an uncertain result. |
 | 5 · Deployment limits | Configured trusted proxy handling and tested independent quotas for two simulated addresses. Verify both hops in staging. |
-| 6 · Contracts and accessibility | Added structured errors, OpenAPI at /api/openapi.json, and version checks for concurrent event edits. The browser tests cover dialog naming and keyboard focus. A full accessibility review remains open. |
+| 6 · Contracts and accessibility | Added structured errors, OpenAPI at /api/openapi.json, and version checks for concurrent event edits. The browser tests cover dialog naming and keyboard focus. Axe checks cover sign-in, admin, both catalog themes, reservation and wallet states. Manual screen reader review remains open. |
 | P0 evidence | Added booking insertion failure and search boundary tests. See the [current test report](test-report.md). |
-| Frontend | Split the app into TypeScript feature modules. Search and pagination run on the server. Strict typing remains incomplete. |
-| Backend | Booking rules and use cases are independent of Nest and Prisma. Auth and event controllers still use Prisma directly. |
-| CI and deployment | Local lint, formatting, tests and fresh Docker deployment checks passed. Hosted CI, Trivy scans, backup restoration and production capacity remain unverified. |
+| Frontend | Split the app into TypeScript feature modules. Search and pagination run on the server. The production build now enforces TypeScript strict mode. |
+| Backend | Booking rules and use cases are independent of Nest and Prisma. SessionStore and EventRepository isolate Prisma access from the controllers. They still depend on Nest exceptions. |
+| CI and deployment | Local lint, formatting, tests and fresh Docker deployment checks passed. The local backup restore preserved inventory and its capacity constraint. Hosted CI, Trivy scans, staging backup recovery and production capacity remain unverified. |
 
 ## Original review
 

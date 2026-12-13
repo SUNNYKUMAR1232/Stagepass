@@ -5,17 +5,17 @@ The local release checks passed. The tests used Node 26.14.0 on Windows, Postgre
 | Command | Observed result |
 | --- | --- |
 | npm run build | Prisma generation, TypeScript compilation and Vite production bundling passed |
-| Jest with PostgreSQL and coverage | 39 of 39 tests passed across 6 suites in 9.916 seconds |
-| Chrome via Playwright | 4 of 4 passed in 41.6 seconds with screenshot capture |
-| node deploy/check.cjs | Fresh database migrations, OpenAPI and frontend 200, unauthenticated events 401, private metrics 404 and internal readiness 200 |
+| Jest with PostgreSQL and coverage | 39 of 39 tests passed across 6 suites in 10.714 seconds |
+| Chrome via Playwright | 4 of 4 passed in 47.8 seconds with axe-core checks and refreshed screenshots |
+| node deploy/check.cjs | Fresh database migrations, OpenAPI and frontend 200, unauthenticated events 401, private metrics 404 and internal readiness 200. A fresh pg_restore recovered the test event and 25 seats and enforced the capacity constraint |
 | npm audit --omit=dev | Zero reported production vulnerabilities |
 | Full npm audit | 18 moderate findings in development dependencies, zero high or critical |
 
-Coverage of compiled backend dist/**/*.js was 92.06% lines, 74.23% branches, 95.16% functions and 89.89% statements. These figures do not measure original TypeScript or frontend coverage. The booking domain and application use cases each reached 100% compiled line coverage. The npm audit was repeated after installing tooling.
+Coverage of compiled backend dist/**/*.js was 92.43% lines, 71.31% branches, 95.07% functions and 89.62% statements. These figures do not measure original TypeScript or frontend coverage. The booking domain and application use cases each reached 100% compiled line coverage. The npm audit was repeated after installing tooling.
 
 Regression coverage includes expired event starts during inventory contention, stale prices, booking insert failures, receipt persistence failures, search boundaries and refresh identity checks.
 
-ESLint and Prettier passed. Both Vitest filter tests passed. The local quota test used two forwarded addresses. Host proxy behavior requires staging verification.
+Strict frontend compilation, ESLint and Prettier passed. Both Vitest filter tests passed. The local quota test used two forwarded addresses. Host proxy behavior requires staging verification.
 
 ## HTTP bursts
 
@@ -31,7 +31,7 @@ The database ended the booking burst with ten bookings and zero seats left. Repe
 
 ## Browser and release evidence
 
-Chrome verified recovery of a lost confirmation after reload with one booking, rejection of a retry after another tab changed accounts, and explicit confirmation of an updated price after a 409. The sign-in dialog test covered accessible naming, reverse keyboard navigation, Escape and focus restoration. The fourth scenario checked server filtering and pagination across 13 shows and reload behavior. The screenshots were refreshed during this run.
+Chrome verified recovery of a lost confirmation after reload with one booking, rejection of a retry after another tab changed accounts, and explicit confirmation of an updated price after a 409. The sign-in dialog test covered accessible naming, reverse keyboard navigation, Escape and focus restoration. The fourth scenario checked server filtering and pagination across 13 shows and reload behavior. Axe checked WCAG 2.0 and 2.1 A and AA rules on sign-in, admin, both catalog themes, reservation, wallet and cancelled ticket screens. The checks caught low contrast and unnamed or mismatched controls. These automated checks cover selected states only.
 
 The browser test published a show, edited its venue, added capacity, registered a buyer, searched, booked, reloaded the session, cancelled and archived the event. It used desktop and 390 × 844 mobile layouts. See the [screenshots](../docs/screenshots/). The initial unauthenticated session refresh returned the expected 401.
 
@@ -39,4 +39,4 @@ The first release check caught a 200 response containing the frontend shell for 
 
 ## Scope
 
-These are short local checks. Sustained throughput, internet-facing TLS, hosted CI and Trivy scans, backup recovery and production capacity remain unverified. Jest emitted an experimental VM modules warning. Vite ignored React Query's module-level use client directives during the client build.
+These are short local checks. Sustained throughput, internet-facing TLS, hosted CI and Trivy scans, staging backup recovery and production capacity remain unverified. Jest emitted an experimental VM modules warning. Vite ignored React Query's module-level use client directives during the client build.

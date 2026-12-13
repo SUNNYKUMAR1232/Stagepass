@@ -25,7 +25,7 @@ The browser keeps the access token in memory. Each protected API request verifie
 
 ## Booking boundaries
 
-The NestJS controller validates the transport payload and maps errors. The booking domain and use cases in apps/backend/src/booking depend only on transaction interfaces. PrismaTransactions implements those interfaces with PostgreSQL locks. BookingQueries handles reads. The event and authentication controllers still use Prisma directly.
+The NestJS controller validates the transport payload and maps errors. The booking domain and use cases in apps/backend/src/booking depend only on transaction interfaces. PrismaTransactions implements those interfaces with PostgreSQL locks. BookingQueries handles reads. EventsController validates input and coordinates cached reads through EventRepository. AuthController and AccessGuard use SessionStore for account and session persistence. Both adapters still use Nest exceptions. The frontend builds with TypeScript strict mode enabled.
 
 Admin Studio submits the event version from the original edit form. PostgreSQL checks and increments that version in the same update. Inventory writes use a separate table and do not invalidate an event metadata edit.
 

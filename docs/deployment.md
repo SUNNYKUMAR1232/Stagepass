@@ -28,3 +28,7 @@ tickets.example.org {
 Record the deployed revision and retain prior image digests. Stop writes during database recovery. Redeploy the previous compatible images if the schema is backward compatible. Otherwise restore the pre-release backup into a separate database, verify counts and inventory constraints, then switch traffic. Do not remove the persistent database volume during a rollback.
 
 The smoke test uses loopback HTTP. Public TLS, DNS, external monitoring, backups and NanoVercel configuration require the actual deployment environment.
+
+## Local recovery drill
+
+Run `node deploy/check.cjs` with Docker available and loopback port 8180 free. The disposable Compose project creates a synthetic event and 25 seats, writes a custom-format PostgreSQL dump inside the database container, and restores it to a second database. The check compares the event price and seat counts, then attempts to exceed capacity and requires a constraint violation. Teardown removes the temporary project and archive. Staging still needs a timed recovery exercise using the actual backup storage and retention configuration.

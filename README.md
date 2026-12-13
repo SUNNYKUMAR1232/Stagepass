@@ -2,7 +2,7 @@
 
 Stagepass uses React, TanStack Query, NestJS and PostgreSQL. The API exposes GET /health/live and GET /health/ready.
 
-[Architecture](docs/architecture.md) · [Release runbook](docs/deployment.md) · [Test report](reports/test-report.md) · [Conversation](prompts/stagepass.json)
+[Architecture](docs/architecture.md) · [Release runbook](docs/deployment.md) · [Test report](reports/test-report.md) · [Conversation](prompts/stagepass.json) · [Follow-up](prompts/stagepass-followup.json)
 
 ![Event discovery with four sample shows](docs/screenshots/discover.png)
 
@@ -30,7 +30,7 @@ In a second terminal run `npm.cmd run dev` and open http://localhost:5173. Vite 
 
 Register to browse events. A fresh database has no shows. Provision an administrator as described below and publish one in Admin Studio. Prices are displayed in dollars. Discovery, the wallet and Admin Studio request 12 rows per page. Discovery keeps filter settings in the URL.
 
-After building and migrating, run `npm.cmd run e2e -w frontend` with DATABASE_URL set to a local test database and Chrome installed. The test starts temporary servers, uses port 5189, creates two accounts and a show, and removes those test records. Set TEST_DEV=1 to exercise Vite development mode.
+After building and migrating, run `npm.cmd run e2e -w frontend` with DATABASE_URL set to a local test database and Chrome installed. The test starts temporary servers, uses port 5189, creates temporary accounts and shows, and removes those test records. The browser suite uses axe-core to check WCAG 2.0 and 2.1 A and AA rules on sign-in, admin, catalog, reservation and wallet screens. It checks both catalog themes. Set TEST_DEV=1 to exercise Vite development mode.
 
 ## API reference
 
@@ -111,7 +111,7 @@ CI checks advisories at high severity or above. The workspace overrides two Pris
 
 ## My AI Usage
 
-Codex modularized the TypeScript UI, added cursor pagination, extracted the booking transaction boundary, documented HTTP inputs through OpenAPI, and implemented event version checks and local CI checks.
+Codex enabled strict TypeScript, added automated accessibility checks, extracted event and session persistence, modularized the UI, added cursor pagination, extracted the booking transaction boundary, documented HTTP inputs through OpenAPI, and implemented event version checks and local CI checks.
 
 The [plan audit](reports/plan-audit.md) separates original findings from verified fixes. Codex wrote regression tests and implemented price reconfirmation, showtime checks, browser retry recovery, structured errors and dialog keyboard navigation. The conversation export covers user and assistant messages available at export time.
 
