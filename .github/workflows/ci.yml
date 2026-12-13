@@ -42,7 +42,11 @@ jobs:
       - run: npm test
       - run: npm run test:load
       - run: npm run e2e -w frontend
+      - name: Build patched Caddy for release check
+        run: docker build -f deploy/Caddy.Dockerfile -t stagepass-caddy:ci .
       - run: node deploy/check.cjs
+        env:
+          CADDY_IMAGE: stagepass-caddy:ci
   scan:
     runs-on: ubuntu-latest
     steps:
