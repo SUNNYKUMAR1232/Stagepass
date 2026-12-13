@@ -44,10 +44,14 @@ export class SessionStore {
     return session
   }
   async rotate(old: string, value: string, account?: string) {
-    const [session] = await this.db.session.updateManyAndReturn({
-      where: { digest: digest(old), userId: account, expiresAt: { gt: new Date() } },
-      data: { digest: digest(value), expiresAt: new Date(Date.now() + lifetime * 1000) }
-    })
+    // Rotate once and read the current profile in the same database round trip.
+    const [session] = await this.db.$queryRaw<(Profile & { sessionId: string })[]>`
+      UPDATE refresh_tokens AS s
+      SET digest = ${digest(value)}, "expiresAt" = ${new Date(Date.now() + lifetime * 1000)}
+      FROM users AS u
+      WHERE s.digest = ${digest(old)} AND s."expiresAt" > CURRENT_TIMESTAMP
+        AND s."userId" = u.id AND u.id = COALESCE(${account ?? null}::uuid, u.id)
+      RETURNING s.id AS "sessionId", u.id, u.email, u.name, u.role`
 
     return session
   }

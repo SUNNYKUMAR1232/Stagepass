@@ -54,7 +54,7 @@ const account = object({
   email: credentials.email,
   role: { type: 'string', enum: ['USER', 'ADMIN'] }
 })
-const token = object({ accessToken: text })
+const token = object({ accessToken: text, user: account })
 const seats = { totalSeats: price, availableSeats: price }
 const show = object({ ...event, id: uuid, eventCode: text, version: positive, ...seats })
 const nextCursor = { ...text, nullable: true }
