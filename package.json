@@ -18,6 +18,7 @@
     "test": "npm test -w backend",
     "test:load": "node apps/backend/test/load.cjs",
     "dev": "npm run dev -w frontend",
+    "start": "npm run db && node deploy/start.cjs",
     "api": "npm start -w backend",
     "db": "npm run db -w backend"
   },

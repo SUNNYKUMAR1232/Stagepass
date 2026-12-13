@@ -84,7 +84,12 @@ export class Telemetry {
         .header('X-Content-Type-Options', 'nosniff')
         .header('X-Frame-Options', 'DENY')
         .header('Referrer-Policy', 'no-referrer')
-        .header('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+        .header(
+          'Content-Security-Policy',
+          req.routeOptions.url === '/' && reply.statusCode === 200
+            ? "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+            : "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+        )
         .header('Cache-Control', 'no-store')
       if (reply.statusCode < 300 && bucket(req) === 'write') cache.clear()
       return payload

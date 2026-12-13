@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { SessionStore } from './session-store'
 import { EventRepository } from './event-repository'
 import 'reflect-metadata'
@@ -57,7 +59,7 @@ class HealthController {
 })
 class AppModule {}
 
-export async function createApp() {
+export async function createApp({ serveWeb = false } = {}) {
   const adapter = new FastifyAdapter({
     bodyLimit: 32768,
     requestTimeout: 15000,
@@ -79,6 +81,17 @@ export async function createApp() {
     logger: process.env.NODE_ENV === 'test' ? false : undefined
   })
   app.get(Telemetry).attach(server, app.get(CatalogCache))
+  if (serveWeb) {
+    const root = resolve(__dirname, '../../frontend/dist')
+    const page = readFileSync(resolve(root, 'index.html'))
+    server.get('/', async (_req, reply) => reply.type('text/html; charset=utf-8').send(page))
+    for (const file of readdirSync(resolve(root, 'assets'))) {
+      if (!/^[a-zA-Z0-9_-]+\.(js|css)$/.test(file)) continue
+      const data = readFileSync(resolve(root, 'assets', file))
+      const type = file.endsWith('.js') ? 'text/javascript' : 'text/css'
+      server.get('/assets/' + file, async (_req, reply) => reply.type(type).send(data))
+    }
+  }
   exposeContract(app)
   return app
 }

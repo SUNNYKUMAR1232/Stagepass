@@ -9,7 +9,7 @@ async function start() {
     (process.env.NODE_ENV === 'production' && origin.protocol !== 'https:')
   )
     throw new Error('APP_ORIGIN must be an exact origin with HTTPS in production')
-  const app = await createApp()
+  const app = await createApp({ serveWeb: process.env.SERVE_WEB === '1' })
   app.enableShutdownHooks()
   await app.listen(Number(process.env.PORT ?? 3000), process.env.HOST ?? '127.0.0.1')
 }
