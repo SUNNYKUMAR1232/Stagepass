@@ -121,7 +121,6 @@ export function TicketStubCard({
             <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500">
               DIGITAL PASS
             </span>
-
           </div>
 
           {canCancel ? (
