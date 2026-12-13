@@ -1,3 +1,5 @@
+import { SessionStore } from './session-store'
+import { EventRepository } from './event-repository'
 import 'reflect-metadata'
 import { Controller, Get, Module, ServiceUnavailableException } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
@@ -39,6 +41,8 @@ class HealthController {
   controllers: [HealthController, AuthController, EventsController, BookingsController, MetricsController],
   providers: [
     Database,
+    SessionStore,
+    EventRepository,
     AccessGuard,
     AdminGuard,
     BookingQueries,

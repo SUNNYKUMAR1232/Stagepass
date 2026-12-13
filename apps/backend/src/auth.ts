@@ -1,8 +1,6 @@
 import {
-  BadRequestException,
   Body,
   CanActivate,
-  ConflictException,
   Controller,
   ExecutionContext,
   ForbiddenException,
@@ -16,22 +14,19 @@ import {
   UseGuards
 } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
-import { Prisma, User } from '@prisma/client'
 import { FastifyReply, FastifyRequest } from 'fastify'
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import { hash, verify } from 'argon2'
-import { z, ZodError } from 'zod'
-import { Database } from './database'
-import { createAccount, credentials } from './accounts'
+import { z } from 'zod'
+import { SessionStore, lifetime, Profile } from './session-store'
+import { credentials } from './accounts'
 
-type Request = FastifyRequest & { user: Omit<User, 'passwordHash' | 'createdAt'> }
+type Request = FastifyRequest & { user: Profile }
 const jwt = new JwtService()
 const issuer = 'stagepass'
-const digest = (value: string) => createHash('sha256').update(value).digest('hex')
 const token = () => randomBytes(32).toString('base64url')
 const cookie = 'stagepass_refresh'
 const options = { path: '/api/auth', httpOnly: true, secure: true, sameSite: 'strict' as const }
-const lifetime = 7 * 86400
 function secret() {
   const key = process.env.JWT_SECRET
   if (!key || key.length < 32) throw new Error('JWT_SECRET requires at least 32 characters')
@@ -40,7 +35,7 @@ function secret() {
 
 @Injectable()
 export class AccessGuard implements CanActivate {
-  constructor(private db: Database) {}
+  constructor(private sessions: SessionStore) {}
 
   async canActivate(ctx: ExecutionContext) {
     const req = ctx.switchToHttp().getRequest<Request>()
@@ -54,11 +49,7 @@ export class AccessGuard implements CanActivate {
     }
     if (!claims.sub || !claims.sid) throw new UnauthorizedException()
     // Resolve the live role and session in a single indexed round trip.
-    const [user] = await this.db.$queryRaw<Request['user'][]>`
-      SELECT u.id, u.email, u.name, u.role
-      FROM refresh_tokens s JOIN users u ON u.id = s."userId"
-      WHERE s.id = ${claims.sid}::uuid AND u.id = ${claims.sub}::uuid
-        AND s."expiresAt" > CURRENT_TIMESTAMP`
+    const user = await this.sessions.profile(claims.sid, claims.sub)
     if (!user) throw new UnauthorizedException()
     req.user = user
     return true
@@ -84,18 +75,11 @@ function checkOrigin(req: FastifyRequest) {
 @Controller('api/auth')
 export class AuthController {
   private dummy = hash(token())
-  constructor(private db: Database) {}
+  constructor(private sessions: SessionStore) {}
 
   @Post('register')
   async register(@Body() body: unknown) {
-    try {
-      return await createAccount(this.db, body)
-    } catch (error) {
-      if (error instanceof ZodError) throw new BadRequestException('Invalid registration details')
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
-        throw new ConflictException('Email already registered')
-      throw error
-    }
+    return this.sessions.register(body)
   }
 
   private issue(reply: FastifyReply, value: string, session: { id: string; userId: string }) {
@@ -125,18 +109,12 @@ export class AuthController {
     const parsed = credentials.safeParse(body)
     if (!parsed.success) throw new UnauthorizedException()
     const { email, password } = parsed.data
-    const user = await this.db.user.findUnique({ where: { email } })
+    const user = await this.sessions.findAccount(email)
     if (!(await verify(user?.passwordHash ?? (await this.dummy), password)) || !user)
       throw new UnauthorizedException()
     secret()
     const value = token()
-    const session = await this.db.session.create({
-      data: {
-        userId: user.id,
-        digest: digest(value),
-        expiresAt: new Date(Date.now() + lifetime * 1000)
-      }
-    })
+    const session = await this.sessions.start(user.id, value)
     return this.issue(reply, value, session)
   }
 
@@ -150,10 +128,7 @@ export class AuthController {
     if (account !== undefined && !z.uuid().safeParse(account).success) throw new UnauthorizedException()
     secret()
     const value = token()
-    const [session] = await this.db.session.updateManyAndReturn({
-      where: { digest: digest(old), userId: account as string | undefined, expiresAt: { gt: new Date() } },
-      data: { digest: digest(value), expiresAt: new Date(Date.now() + lifetime * 1000) }
-    })
+    const session = await this.sessions.rotate(old, value, account as string | undefined)
     if (!session) throw new UnauthorizedException()
     return this.issue(reply, value, session)
   }
@@ -163,7 +138,7 @@ export class AuthController {
   async logout(@Req() req: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
     checkOrigin(req)
     const value = req.cookies[cookie]
-    if (value) await this.db.session.deleteMany({ where: { digest: digest(value) } })
+    if (value) await this.sessions.end(value)
     reply.clearCookie(cookie, options)
   }
 
