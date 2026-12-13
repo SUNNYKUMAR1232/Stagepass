@@ -58,10 +58,10 @@ export function Badge({
     default: 'bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-950',
     secondary: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
     outline: 'border border-zinc-200 text-zinc-700 dark:border-zinc-700 dark:text-zinc-300',
-    destructive: 'bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30',
-    success: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30',
-    violet: 'bg-violet-500/15 text-violet-600 dark:text-violet-300 border border-violet-500/30',
-    cyan: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30',
+    destructive: 'bg-red-500/15 text-red-800 dark:text-red-400 border border-red-500/30',
+    success: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-400 border border-emerald-500/30',
+    violet: 'bg-violet-500/15 text-violet-800 dark:text-violet-300 border border-violet-500/30',
+    cyan: 'bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 border border-cyan-500/30',
     lime: 'bg-lime-500/15 text-lime-700 dark:text-lime-300 border border-lime-500/30',
     amber: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30'
   }
@@ -343,6 +343,7 @@ export function ToastViewport() {
           </div>
           <button
             type="button"
+            aria-label="Dismiss notification"
             onClick={() => dismissToast(t.id)}
             className="text-zinc-400 hover:text-white cursor-pointer"
           >

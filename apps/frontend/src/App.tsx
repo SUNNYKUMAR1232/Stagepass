@@ -1,5 +1,4 @@
-import type { Show } from './domain'
-import React, { useState, useEffect, useMemo, useRef, useCallback, useContext } from 'react'
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import {
   Ticket,
   Plus,
@@ -20,7 +19,14 @@ import {
 import { QueryClientProvider } from '@tanstack/react-query'
 import { client } from './api'
 import { Pager } from './features/events/useCatalog'
-import { CATEGORY_META, formatPrice, isEventPast, canCancelBooking, formatEventDate } from './domain'
+import {
+  type Show,
+  CATEGORY_META,
+  formatPrice,
+  isEventPast,
+  canCancelBooking,
+  formatEventDate
+} from './domain'
 import { useStagepassContext, EventBookingProvider, useEvents, useBookings } from './provider'
 import { useGsap } from './motion'
 import { StagepassLoader } from './intro'
@@ -229,7 +235,7 @@ export function StagepassShell() {
         {currentUser ? (
           <Button variant="outline" size="sm" onClick={logout} aria-label="Sign out" disabled={busy}>
             <LogOut className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">{currentUser.name.split(' ')[0]}</span>
+            <span className="hidden sm:inline">Sign out</span>
           </Button>
         ) : (
           <Button size="sm" onClick={() => setAuthModalOpen(true)}>

@@ -1,8 +1,7 @@
 import type { Outcome } from '../../provider'
-import type { Show } from '../../domain'
 import React, { useState, useEffect, useRef } from 'react'
 import { Ticket, MapPin, Plus, Minus } from 'lucide-react'
-import { CATEGORY_META, formatPrice, formatEventDate } from '../../domain'
+import { type Show, CATEGORY_META, formatPrice, formatEventDate } from '../../domain'
 import { useGsap } from '../../motion'
 import { cn, Button, Separator, Dialog } from '../../ui'
 

@@ -1,7 +1,6 @@
-import type { Pass } from '../../domain'
 import React, { useEffect, useMemo, useRef } from 'react'
 import { Calendar, MapPin } from 'lucide-react'
-import { CATEGORY_META, formatPrice, formatEventDate } from '../../domain'
+import { type Pass, CATEGORY_META, formatPrice, formatEventDate } from '../../domain'
 import { useGsap } from '../../motion'
 import { cn, Button, Badge, Card } from '../../ui'
 
@@ -75,7 +74,7 @@ export function TicketStubCard({
         className={cn(
           'relative overflow-hidden flex flex-col sm:flex-row transition-all duration-200',
           !isCancelled && 'hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-md',
-          isCancelled && 'opacity-75'
+          isCancelled && 'border-red-400'
         )}
       >
         {!isCancelled && (
@@ -86,7 +85,7 @@ export function TicketStubCard({
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
             <span
               ref={stampRef}
-              className="-rotate-12 border-2 border-red-500/70 bg-red-500/5 text-red-500/80 px-4 py-1 text-xl font-mono font-black tracking-[0.25em] uppercase rounded shadow-sm"
+              className="-rotate-12 border-2 border-red-500/70 bg-red-500/5 text-red-800 dark:text-red-300 px-4 py-1 text-xl font-mono font-black tracking-[0.25em] uppercase rounded shadow-sm"
             >
               CANCELLED
             </span>

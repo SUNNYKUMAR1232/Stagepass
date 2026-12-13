@@ -2,9 +2,8 @@ import React, { useState, useEffect, useRef, useCallback, createContext, useCont
 import { useQuery } from '@tanstack/react-query'
 import { client, requestError, api, restore, signIn, signOut } from './api'
 import { useCatalog } from './features/events/useCatalog'
-import { validateTicketBooking, validateEventForm } from './domain'
+import { type ShowForm, validateTicketBooking, validateEventForm } from './domain'
 
-import type { ShowForm } from './domain'
 type Intent = {
   id: string
   name: string

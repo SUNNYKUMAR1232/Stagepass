@@ -1,7 +1,7 @@
-import type { Show } from '../../domain'
 import React, { useState, useEffect, useRef } from 'react'
 import { Ticket, Calendar, MapPin, Search, Sparkles, Flame, ArrowRight, RotateCcw, Clock } from 'lucide-react'
 import {
+  type Show,
   CATEGORY_META,
   formatPrice,
   isEventPast,

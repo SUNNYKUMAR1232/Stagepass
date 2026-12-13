@@ -137,6 +137,11 @@ test('publish and edit a show, then reserve and cancel a pass', async ({ page })
   const title = capture ? 'Midnight Resonance' : 'Live ' + tag
   const samples = []
   async function audit(name) {
+    // Measure the settled theme and dialog, after GSAP fades and CSS transitions.
+    await page.waitForTimeout(500)
+    await page.evaluate(() => Promise.all(document.getAnimations()
+      .filter(animation => animation.effect.getComputedTiming().endTime < 1000)
+      .map(animation => animation.finished.catch(() => {}))))
     if (!(await page.evaluate(() => !!window.axe))) {
       await page.route('**/test-axe.js', route => route.fulfill({
         path: require.resolve('axe-core/axe.min.js'), contentType: 'application/javascript'
@@ -147,7 +152,7 @@ test('publish and edit a show, then reserve and cancel a pass', async ({ page })
       const { violations } = await window.axe.run(document, {
         runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }
       })
-      return violations.map(rule => [rule.id, ...rule.nodes.map(node => node.html.slice(0, 130))])
+      return violations.map(rule => [rule.id, ...rule.nodes.map(node => node.target.join(' ') + ' ' + node.failureSummary)])
     })
     expect.soft(findings, name).toEqual([])
   }
@@ -250,7 +255,11 @@ test('publish and edit a show, then reserve and cancel a pass', async ({ page })
     await authenticate(buyer, true)
     await expect(button('Admin Studio')).toHaveCount(0)
     await page.getByPlaceholder(/Search by event/).fill(code)
+    await expect(page.getByText(title, { exact: true }).first()).toBeVisible()
     await audit('catalog')
+    await button('Toggle theme').click()
+    await audit('light catalog')
+    await button('Toggle theme').click()
     if (capture) await page.getByPlaceholder(/Search by event/).fill(title)
     await button('Book Pass').click()
     await screenshot('reserve')

@@ -3,3 +3,10 @@
 button:disabled {
   cursor: wait;
 }
+
+.text-zinc-500 {
+  color: var(--color-zinc-600);
+  @variant dark {
+    color: var(--color-zinc-300);
+  }
+}

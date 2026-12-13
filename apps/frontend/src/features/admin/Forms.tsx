@@ -1,8 +1,7 @@
 import type { Outcome } from '../../provider'
-import type { Show, ShowForm } from '../../domain'
 import React, { useState, useEffect } from 'react'
 import { localDate } from '../../api'
-import { offsetDateIso } from '../../domain'
+import { type Show, type ShowForm, offsetDateIso } from '../../domain'
 import { Button, Input, Label, Select, Dialog } from '../../ui'
 
 export function EventFormModal({
