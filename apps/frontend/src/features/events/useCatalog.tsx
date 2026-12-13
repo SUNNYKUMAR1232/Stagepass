@@ -37,17 +37,30 @@ function usePage<T, View>(id: string | undefined, path: string, filters: string,
 
 export function Pager({ label, pager }: { label: string; pager: ReturnType<typeof usePage>['pager'] }) {
   if (!pager.previous && !pager.next) return null
-  const pageButton = 'grid size-10 place-items-center rounded-full transition-colors enabled:cursor-pointer enabled:hover:bg-zinc-100 dark:enabled:hover:bg-white/10 disabled:opacity-30 focus-visible:outline-2'
+  const pageButton =
+    'grid size-10 place-items-center rounded-full transition-colors enabled:cursor-pointer enabled:hover:bg-zinc-100 dark:enabled:hover:bg-white/10 disabled:opacity-30 focus-visible:outline-2'
   return (
     <nav aria-label={label + ' pages'} className="flex justify-center py-5">
       <div className="inline-flex items-center rounded-full border border-zinc-300 bg-white p-1 shadow-sm dark:border-white/15 dark:bg-zinc-900">
-        <button type="button" aria-label={`Previous ${label}`} disabled={!pager.previous}
-          onClick={pager.previous ?? undefined} className={pageButton}>
+        <button
+          type="button"
+          aria-label={`Previous ${label}`}
+          disabled={!pager.previous}
+          onClick={pager.previous ?? undefined}
+          className={pageButton}
+        >
           <ChevronLeft size={18} aria-hidden="true" />
         </button>
-        <span aria-live="polite" className="px-4 text-sm font-medium tabular-nums">Page {pager.page}</span>
-        <button type="button" aria-label={`Next ${label}`} disabled={!pager.next}
-          onClick={pager.next ?? undefined} className={pageButton}>
+        <span aria-live="polite" className="px-4 text-sm font-medium tabular-nums">
+          Page {pager.page}
+        </span>
+        <button
+          type="button"
+          aria-label={`Next ${label}`}
+          disabled={!pager.next}
+          onClick={pager.next ?? undefined}
+          className={pageButton}
+        >
           <ChevronRight size={18} aria-hidden="true" />
         </button>
       </div>
