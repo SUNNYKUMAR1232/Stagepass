@@ -19,6 +19,12 @@ test('OpenAPI covers booking inputs, search, admin and session endpoints', async
   expect(paths['/api/events'].post.security).toEqual([{ bearer: [] }])
   expect(paths['/api/auth/refresh'].post).toBeDefined()
   expect(paths['/api/bookings/me'].get).toBeDefined()
+  for (const item of Object.values(paths)) {
+    for (const op of Object.values(item)) {
+      const status = Object.keys(op.responses).find(code => code.startsWith('2'))
+      if (status !== '204') expect(op.responses[status].content['application/json'].schema.type).toBe('object')
+    }
+  }
 })
 
 test('readiness fails when PostgreSQL is unavailable', async () => {

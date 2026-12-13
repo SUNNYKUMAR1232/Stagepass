@@ -37,23 +37,39 @@ class HealthController {
 
 @Module({
   controllers: [HealthController, AuthController, EventsController, BookingsController, MetricsController],
-  providers: [Database, AccessGuard, AdminGuard, BookingQueries, CatalogCache, Telemetry,
-    { provide: BookingService, inject: [Database], useFactory: (db: Database) => new BookingService(new PrismaTransactions(db)) }]
+  providers: [
+    Database,
+    AccessGuard,
+    AdminGuard,
+    BookingQueries,
+    CatalogCache,
+    Telemetry,
+    {
+      provide: BookingService,
+      inject: [Database],
+      useFactory: (db: Database) => new BookingService(new PrismaTransactions(db))
+    }
+  ]
 })
 class AppModule {}
 
 export async function createApp() {
   const adapter = new FastifyAdapter({
-    bodyLimit: 32768, requestTimeout: 15000, genReqId: () => randomUUID(),
-    trustProxy: process.env.TRUSTED_PROXY === 'web-hop' ? (_address, hop) => hop === 0 : process.env.TRUSTED_PROXY || false
+    bodyLimit: 32768,
+    requestTimeout: 15000,
+    genReqId: () => randomUUID(),
+    trustProxy:
+      process.env.TRUSTED_PROXY === 'web-hop'
+        ? (_address, hop) => hop === 0
+        : process.env.TRUSTED_PROXY || false
   })
   const server = adapter.getInstance()
   server.register(cookie)
   server.register(rateLimit, {
     timeWindow: '1 minute',
-    keyGenerator: req => bucket(req) + ':' + req.ip,
-    max: req => ({ auth: 30, read: 600, write: 180 })[bucket(req)],
-    allowList: req => req.routeOptions.url?.startsWith('/health/') ?? false
+    keyGenerator: (req) => bucket(req) + ':' + req.ip,
+    max: (req) => ({ auth: 30, read: 600, write: 180 })[bucket(req)],
+    allowList: (req) => req.routeOptions.url?.startsWith('/health/') ?? false
   })
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
     logger: process.env.NODE_ENV === 'test' ? false : undefined

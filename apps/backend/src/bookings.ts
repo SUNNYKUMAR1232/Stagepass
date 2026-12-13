@@ -1,6 +1,19 @@
 import {
-  BadRequestException, Body, ConflictException, Controller, Headers, Injectable,
-  Get, HttpCode, NotFoundException, Param, ParseUUIDPipe, Post, Query, Req, UseGuards
+  BadRequestException,
+  Body,
+  ConflictException,
+  Controller,
+  Headers,
+  Injectable,
+  Get,
+  HttpCode,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards
 } from '@nestjs/common'
 import { BookingService } from './booking/use-cases'
 import { BookingError } from './booking/domain'
@@ -21,29 +34,40 @@ const page = z.strictObject({
 
 function decodeCursor(value: string) {
   try {
-    return z.object({ bookedAt: z.iso.datetime().pipe(z.coerce.date()), id: z.uuid() })
+    return z
+      .object({ bookedAt: z.iso.datetime().pipe(z.coerce.date()), id: z.uuid() })
       .parse(JSON.parse(Buffer.from(value, 'base64url').toString()))
   } catch {
     throw new BadRequestException('Invalid booking cursor')
   }
 }
 
-
 @Injectable()
 export class BookingQueries {
   constructor(private db: Database) {}
 
   async summary() {
-    const [totals, inventory] = await this.db.$transaction([
-      this.db.booking.aggregate({
-        where: { status: 'CONFIRMED' }, _count: true, _sum: { totalPriceMinor: true }
-      }),
-      this.db.eventInventory.aggregate({
-        where: { event: { deletedAt: null } }, _count: true, _sum: { availableSeats: true }
-      })
-    ], { isolationLevel: 'RepeatableRead' })
-    return { confirmedBookings: totals._count, grossMinor: String(totals._sum.totalPriceMinor ?? 0),
-      totalEvents: inventory._count, availableSeats: inventory._sum.availableSeats ?? 0 }
+    const [totals, inventory] = await this.db.$transaction(
+      [
+        this.db.booking.aggregate({
+          where: { status: 'CONFIRMED' },
+          _count: true,
+          _sum: { totalPriceMinor: true }
+        }),
+        this.db.eventInventory.aggregate({
+          where: { event: { deletedAt: null } },
+          _count: true,
+          _sum: { availableSeats: true }
+        })
+      ],
+      { isolationLevel: 'RepeatableRead' }
+    )
+    return {
+      confirmedBookings: totals._count,
+      grossMinor: String(totals._sum.totalPriceMinor ?? 0),
+      totalEvents: inventory._count,
+      availableSeats: inventory._sum.availableSeats ?? 0
+    }
   }
 
   async history(userId: string, query: unknown) {
@@ -51,48 +75,71 @@ export class BookingQueries {
     if (!input.success) throw new BadRequestException('Invalid pagination')
     const { limit, cursor, status } = input.data
     const after = cursor === undefined ? null : decodeCursor(cursor)
-    const [total, rows] = await this.db.$transaction([
-      this.db.booking.count({ where: { userId } }),
-      this.db.booking.findMany({
-      where: {
-        userId, status,
-        OR: after ? [
-          { bookedAt: { lt: after.bookedAt } },
-          { bookedAt: after.bookedAt, id: { gt: after.id } }
-        ] : undefined
-      },
-      orderBy: [{ bookedAt: 'desc' }, { id: 'asc' }],
-      take: limit + 1,
-      include: { event: { select: {
-        name: true, eventCode: true, startsAt: true, venue: true, category: true, deletedAt: true
-      } } }
-    })], { isolationLevel: 'RepeatableRead' })
-    const items = rows.slice(0, limit).map(row => ({
-      ...row, totalPriceMinor: row.totalPriceMinor.toString()
+    const [total, rows] = await this.db.$transaction(
+      [
+        this.db.booking.count({ where: { userId } }),
+        this.db.booking.findMany({
+          where: {
+            userId,
+            status,
+            OR: after
+              ? [{ bookedAt: { lt: after.bookedAt } }, { bookedAt: after.bookedAt, id: { gt: after.id } }]
+              : undefined
+          },
+          orderBy: [{ bookedAt: 'desc' }, { id: 'asc' }],
+          take: limit + 1,
+          include: {
+            event: {
+              select: {
+                name: true,
+                eventCode: true,
+                startsAt: true,
+                venue: true,
+                category: true,
+                deletedAt: true
+              }
+            }
+          }
+        })
+      ],
+      { isolationLevel: 'RepeatableRead' }
+    )
+    const items = rows.slice(0, limit).map((row) => ({
+      ...row,
+      totalPriceMinor: row.totalPriceMinor.toString()
     }))
     const last = items.at(-1)
-    const nextCursor = rows.length > limit && last
-      ? Buffer.from(JSON.stringify({ bookedAt: last.bookedAt, id: last.id })).toString('base64url')
-      : null
+    const nextCursor =
+      rows.length > limit && last
+        ? Buffer.from(JSON.stringify({ bookedAt: last.bookedAt, id: last.id })).toString('base64url')
+        : null
     return { items, nextCursor, total }
   }
-
 }
 function mapBookingError(error: unknown): never {
   if (!(error instanceof BookingError)) throw error
   if (error.code === 'NOT_FOUND') throw new NotFoundException(error.message)
   if (error.code === 'INVALID_REQUEST') throw new BadRequestException(error.message)
-  throw new ConflictException({ code: error.code, message: error.message, unitPriceMinor: error.unitPriceMinor })
+  throw new ConflictException({
+    code: error.code,
+    message: error.message,
+    unitPriceMinor: error.unitPriceMinor
+  })
 }
 
 @Controller('api')
 @UseGuards(AccessGuard)
 export class BookingsController {
-  constructor(private service: BookingService, private queries: BookingQueries) {}
+  constructor(
+    private service: BookingService,
+    private queries: BookingQueries
+  ) {}
 
   @Get('bookings/summary')
   @UseGuards(AdminGuard)
-  summary() { return this.queries.summary() }
+  summary() {
+    return this.queries.summary()
+  }
 
   @Get('bookings/me')
   history(@Req() req: { user: { id: string } }, @Query() query: unknown) {
@@ -106,12 +153,24 @@ export class BookingsController {
   }
 
   @Post('events/:id/book')
-  book(@Param('id', ParseUUIDPipe) id: string, @Headers('idempotency-key') key: string,
-       @Req() req: { user: { id: string } }, @Body() body: unknown) {
+  book(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('idempotency-key') key: string,
+    @Req() req: { user: { id: string } },
+    @Body() body: unknown
+  ) {
     const parsed = request.safeParse({ key, body })
-    if (!parsed.success) throw new BadRequestException('Provide an Idempotency-Key, positive ticketCount and nonnegative expectedUnitPriceMinor in whole minor units')
-    return this.service.book({
-      userId: req.user.id, eventId: id.toLowerCase(), key, ...parsed.data.body
-    }).catch(mapBookingError)
+    if (!parsed.success)
+      throw new BadRequestException(
+        'Provide an Idempotency-Key, positive ticketCount and nonnegative expectedUnitPriceMinor in whole minor units'
+      )
+    return this.service
+      .book({
+        userId: req.user.id,
+        eventId: id.toLowerCase(),
+        key,
+        ...parsed.data.body
+      })
+      .catch(mapBookingError)
   }
 }

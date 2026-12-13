@@ -6,14 +6,14 @@ import { cn, Button, Badge, Card } from '../../ui'
 
 export function ProceduralBarcode({ seed }) {
   const bars = useMemo(() => {
-    const str = String(seed || 'STG');
-    const result = [];
+    const str = String(seed || 'STG')
+    const result = []
     for (let i = 0; i < 28; i++) {
-      const code = str.charCodeAt(i % str.length) + i * 17;
-      result.push({ x: i * 4, w: code % 3 === 0 ? 2.5 : 1.3 });
+      const code = str.charCodeAt(i % str.length) + i * 17
+      result.push({ x: i * 4, w: code % 3 === 0 ? 2.5 : 1.3 })
     }
-    return result;
-  }, [seed]);
+    return result
+  }, [seed])
 
   return (
     <svg viewBox="0 0 112 28" className="h-7 w-28 text-zinc-800 dark:text-zinc-200" aria-hidden="true">
@@ -21,28 +21,28 @@ export function ProceduralBarcode({ seed }) {
         <rect key={idx} x={b.x} y="0" width={b.w} height="28" fill="currentColor" rx="0.5" />
       ))}
     </svg>
-  );
+  )
 }
 
 export function TicketStubCard({ booking, canCancel, onCancel }) {
-  const { gsap } = useGsap();
-  const cardRef = useRef(null);
-  const stampRef = useRef(null);
-  const prevStatusRef = useRef(booking.status);
+  const { gsap } = useGsap()
+  const cardRef = useRef(null)
+  const stampRef = useRef(null)
+  const prevStatusRef = useRef(booking.status)
 
-  const ev = booking.eventSnapshot;
-  const meta = CATEGORY_META[ev.category] || CATEGORY_META.concert;
-  const dateInfo = formatEventDate(ev.dateTime);
-  const isCancelled = booking.status === 'cancelled';
+  const ev = booking.eventSnapshot
+  const meta = CATEGORY_META[ev.category] || CATEGORY_META.concert
+  const dateInfo = formatEventDate(ev.dateTime)
+  const isCancelled = booking.status === 'cancelled'
 
   useEffect(() => {
-    const justCancelled = prevStatusRef.current !== 'cancelled' && booking.status === 'cancelled';
-    prevStatusRef.current = booking.status;
+    const justCancelled = prevStatusRef.current !== 'cancelled' && booking.status === 'cancelled'
+    prevStatusRef.current = booking.status
 
-    if (!justCancelled || !gsap || !stampRef.current || !cardRef.current) return;
+    if (!justCancelled || !gsap || !stampRef.current || !cardRef.current) return
 
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline();
+      const tl = gsap.timeline()
       tl.fromTo(
         stampRef.current,
         { scale: 2.8, opacity: 0, rotation: -26 },
@@ -54,11 +54,11 @@ export function TicketStubCard({ booking, canCancel, onCancel }) {
           { x: -2, y: 1, duration: 0.04 },
           { x: 0, y: 0, duration: 0.05 }
         ]
-      });
-    }, cardRef);
+      })
+    }, cardRef)
 
-    return () => ctx.revert();
-  }, [booking.status, gsap]);
+    return () => ctx.revert()
+  }, [booking.status, gsap])
 
   return (
     <div ref={cardRef} className="js-ticket-stub">
@@ -153,5 +153,5 @@ export function TicketStubCard({ booking, canCancel, onCancel }) {
         </div>
       </Card>
     </div>
-  );
+  )
 }

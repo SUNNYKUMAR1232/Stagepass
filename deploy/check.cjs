@@ -18,6 +18,8 @@ async function check() {
     assert.equal(home.status, 200)
     assert.match(await home.text(), /Stagepass/)
     assert.equal((await fetch(base + '/api/events')).status, 401)
+    const contract = await (await fetch(base + '/api/openapi.json')).json()
+    assert.ok(contract.paths['/api/events/{id}/book'])
     assert.equal((await fetch(base + '/metrics')).status, 404)
     compose('exec', '-T', 'api', 'node', '-e',
       "fetch('http://127.0.0.1:3000/health/ready').then(r=>process.exit(r.status===200?0:1))")

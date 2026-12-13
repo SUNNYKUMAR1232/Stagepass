@@ -3,27 +3,28 @@ import { useGsap } from '../../motion'
 import { Card, CardContent } from '../../ui'
 
 export function KpiCard({ label, value = null, numericValue, prefix = '', icon: Icon }) {
-  const { gsap } = useGsap();
-  const [displayNum, setDisplayNum] = useState(numericValue ?? 0);
+  const { gsap } = useGsap()
+  const [displayNum, setDisplayNum] = useState(numericValue ?? 0)
 
   useEffect(() => {
-    if (typeof numericValue !== 'number') return;
+    if (typeof numericValue !== 'number') return
     if (!gsap) {
-      setDisplayNum(numericValue);
-      return;
+      setDisplayNum(numericValue)
+      return
     }
-    const obj = { val: 0 };
+    const obj = { val: 0 }
     const tween = gsap.to(obj, {
       val: numericValue,
       duration: 0.9,
       ease: 'power2.out',
       onUpdate: () => setDisplayNum(Math.round(obj.val * 100) / 100)
-    });
-    return () => { tween.kill() };
-  }, [numericValue, gsap]);
+    })
+    return () => {
+      tween.kill()
+    }
+  }, [numericValue, gsap])
 
-  const renderedValue =
-    typeof numericValue === 'number' ? `${prefix}${displayNum.toLocaleString()}` : value;
+  const renderedValue = typeof numericValue === 'number' ? `${prefix}${displayNum.toLocaleString()}` : value
 
   return (
     <Card>
@@ -37,7 +38,7 @@ export function KpiCard({ label, value = null, numericValue, prefix = '', icon: 
         </div>
       </CardContent>
     </Card>
-  );
+  )
 }
 
 // ============================================================================

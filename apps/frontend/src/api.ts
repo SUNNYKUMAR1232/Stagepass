@@ -4,17 +4,20 @@ export const client = new QueryClient({ defaultOptions: { queries: { retry: fals
 let accessToken: string | undefined
 let refreshing: Promise<void> | null
 
-async function request(path: string, method: string, body?: unknown, headers?: Record<string,string>) {
+async function request(path: string, method: string, body?: unknown, headers?: Record<string, string>) {
   const response = await fetch('/api/' + path, {
-    method, credentials: 'same-origin',
+    method,
+    credentials: 'same-origin',
     headers: { 'X-Stagepass': '1', ...(body && { 'Content-Type': 'application/json' }), ...headers },
     body: JSON.stringify(body)
   })
   const result = response.status === 204 ? null : await response.json().catch(() => null)
   if (!response.ok) {
     const details = result?.error?.code ? result.error : result
-    const message = path === 'auth/login' && response.status === 401
-      ? 'Invalid email or password.' : details?.message || 'Service unavailable. Please retry.'
+    const message =
+      path === 'auth/login' && response.status === 401
+        ? 'Invalid email or password.'
+        : details?.message || 'Service unavailable. Please retry.'
     throw Object.assign(new Error(message), { status: response.status, details })
   }
   return result
@@ -22,24 +25,31 @@ async function request(path: string, method: string, body?: unknown, headers?: R
 
 function refresh(userId?: string) {
   refreshing ??= request('auth/refresh', 'POST', undefined, userId ? { 'X-Stagepass-User': userId } : {})
-    .then(data => { accessToken = data.accessToken })
-    .finally(() => { refreshing = null })
+    .then((data) => {
+      accessToken = data.accessToken
+    })
+    .finally(() => {
+      refreshing = null
+    })
   return refreshing
 }
 
-export async function api(path: string, method = 'GET', body?: unknown, headers?: Record<string,string>) {
+export async function api(path: string, method = 'GET', body?: unknown, headers?: Record<string, string>) {
   const send = () => request(path, method, body, { ...headers, Authorization: 'Bearer ' + accessToken })
   const previous = accessToken
-  const identity = client.getQueryData<{id: string}>(['session'])?.id
-  try { return await send() } catch (error) {
+  const identity = client.getQueryData<{ id: string }>(['session'])?.id
+  try {
+    return await send()
+  } catch (error) {
     if (error.status !== 401) throw error
     try {
-      if (!identity || client.getQueryData<{id: string}>(['session'])?.id !== identity) throw error
+      if (!identity || client.getQueryData<{ id: string }>(['session'])?.id !== identity) throw error
       if (previous === accessToken) await refresh(identity)
-      if (client.getQueryData<{id: string}>(['session'])?.id !== identity) throw error
+      if (client.getQueryData<{ id: string }>(['session'])?.id !== identity) throw error
       return await send()
     } catch (failure) {
-      if (failure.status === 401 && identity === client.getQueryData<{id: string}>(['session'])?.id) endSession()
+      if (failure.status === 401 && identity === client.getQueryData<{ id: string }>(['session'])?.id)
+        endSession()
       throw failure
     }
   }
@@ -51,7 +61,9 @@ async function profile() {
 }
 
 export async function restore() {
-  try { await refresh() } catch (error) {
+  try {
+    await refresh()
+  } catch (error) {
     if (error.status === 401) return null
     throw error
   }
@@ -82,20 +94,43 @@ export function localDate(iso: string) {
 }
 
 export function eventView(row: EventRow) {
-  return { ...row, dateTime: row.startsAt, ticketPrice: row.ticketPriceMinor / 100,
-    seatsAvailable: row.availableSeats }
+  return {
+    ...row,
+    dateTime: row.startsAt,
+    ticketPrice: row.ticketPriceMinor / 100,
+    seatsAvailable: row.availableSeats
+  }
 }
 
 export function bookingView(row: BookingRow) {
-  return { ...row, status: row.status.toLowerCase(), tickets: row.ticketCount,
-    eventSnapshot: { ...row.event, dateTime: row.event.startsAt }, totalPrice: Number(row.totalPriceMinor) / 100 }
+  return {
+    ...row,
+    status: row.status.toLowerCase(),
+    tickets: row.ticketCount,
+    eventSnapshot: { ...row.event, dateTime: row.event.startsAt },
+    totalPrice: Number(row.totalPriceMinor) / 100
+  }
 }
 
 export type EventRow = {
-  id: string; name: string; venue: string; eventCode: string; category: string; startsAt: string
-  availableSeats: number; totalSeats: number; ticketPriceMinor: number; featured: boolean; version: number
+  id: string
+  name: string
+  venue: string
+  eventCode: string
+  category: string
+  startsAt: string
+  availableSeats: number
+  totalSeats: number
+  ticketPriceMinor: number
+  featured: boolean
+  version: number
 }
 export type BookingRow = {
-  id: string; userId: string; eventId: string; status: string; totalPriceMinor: string; ticketCount: number
+  id: string
+  userId: string
+  eventId: string
+  status: string
+  totalPriceMinor: string
+  ticketCount: number
   event: Pick<EventRow, 'name' | 'venue' | 'eventCode' | 'category' | 'startsAt'>
 }

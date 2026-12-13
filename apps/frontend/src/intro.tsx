@@ -6,39 +6,39 @@ import { useGsap } from './motion'
 // THEATRICAL GSAP PRELOADER (Split Curtain, Perforated Seam & Ticket Reveal)
 // ============================================================================
 
-export const LOADER_LETTERS = 'STAGEPASS'.split('');
+export const LOADER_LETTERS = 'STAGEPASS'.split('')
 
 export function StagepassLoader({ onComplete }) {
-  const { gsap, reducedMotion } = useGsap();
-  const rootRef = useRef(null);
-  const [percent, setPercent] = useState(0);
-  const [statusText, setStatusText] = useState('CALIBRATING STAGE LIGHTS...');
-  const completedRef = useRef(false);
+  const { gsap, reducedMotion } = useGsap()
+  const rootRef = useRef(null)
+  const [percent, setPercent] = useState(0)
+  const [statusText, setStatusText] = useState('CALIBRATING STAGE LIGHTS...')
+  const completedRef = useRef(false)
 
   const finish = useCallback(() => {
-    if (completedRef.current) return;
-    completedRef.current = true;
-    onComplete();
-  }, [onComplete]);
+    if (completedRef.current) return
+    completedRef.current = true
+    onComplete()
+  }, [onComplete])
 
   useEffect(() => {
     if (reducedMotion) {
-      finish();
-      return;
+      finish()
+      return
     }
 
     const fallbackTimer = setTimeout(() => {
-      finish();
-    }, 2600);
+      finish()
+    }, 2600)
 
     if (!gsap || !rootRef.current) {
-      return () => clearTimeout(fallbackTimer);
+      return () => clearTimeout(fallbackTimer)
     }
 
-    clearTimeout(fallbackTimer);
+    clearTimeout(fallbackTimer)
 
     const ctx = gsap.context(() => {
-      const counter = { val: 0 };
+      const counter = { val: 0 }
 
       gsap.to('.js-eq-bar', {
         scaleY: () => 0.35 + Math.random() * 0.95,
@@ -47,15 +47,15 @@ export function StagepassLoader({ onComplete }) {
         yoyo: true,
         stagger: { each: 0.06, from: 'center' },
         ease: 'sine.inOut'
-      });
+      })
 
       gsap.fromTo(
         '.js-loader-beam',
         { xPercent: -60, opacity: 0.2 },
         { xPercent: 60, opacity: 0.55, duration: 1.8, ease: 'power2.inOut', repeat: -1, yoyo: true }
-      );
+      )
 
-      const tl = gsap.timeline({ onComplete: finish });
+      const tl = gsap.timeline({ onComplete: finish })
 
       tl.fromTo(
         '.js-loader-letter',
@@ -75,11 +75,11 @@ export function StagepassLoader({ onComplete }) {
             duration: 1.35,
             ease: 'power2.inOut',
             onUpdate: () => {
-              const p = Math.round(counter.val);
-              setPercent(p);
-              if (p < 38) setStatusText('CALIBRATING STAGE LIGHTS...');
-              else if (p < 76) setStatusText('SYNCING LIVE INVENTORY...');
-              else setStatusText('PRINTING DIGITAL PASSES...');
+              const p = Math.round(counter.val)
+              setPercent(p)
+              if (p < 38) setStatusText('CALIBRATING STAGE LIGHTS...')
+              else if (p < 76) setStatusText('SYNCING LIVE INVENTORY...')
+              else setStatusText('PRINTING DIGITAL PASSES...')
             }
           },
           '-=0.25'
@@ -93,14 +93,14 @@ export function StagepassLoader({ onComplete }) {
         )
         .to('.js-seam-flash', { opacity: 0, duration: 0.18 })
         .to('.js-curtain-top', { yPercent: -100, duration: 0.72, ease: 'expo.inOut' }, '-=0.05')
-        .to('.js-curtain-bottom', { yPercent: 100, duration: 0.72, ease: 'expo.inOut' }, '<');
-    }, rootRef);
+        .to('.js-curtain-bottom', { yPercent: 100, duration: 0.72, ease: 'expo.inOut' }, '<')
+    }, rootRef)
 
     return () => {
-      clearTimeout(fallbackTimer);
-      ctx.revert();
-    };
-  }, [gsap, reducedMotion, finish]);
+      clearTimeout(fallbackTimer)
+      ctx.revert()
+    }
+  }, [gsap, reducedMotion, finish])
 
   return (
     <div
@@ -145,9 +145,7 @@ export function StagepassLoader({ onComplete }) {
           <span className="text-2xl sm:text-3xl font-bold tabular-nums tracking-wider text-zinc-100">
             {String(percent).padStart(2, '0')}%
           </span>
-          <span className="text-[11px] tracking-[0.22em] text-zinc-400 uppercase">
-            {statusText}
-          </span>
+          <span className="text-[11px] tracking-[0.22em] text-zinc-400 uppercase">{statusText}</span>
         </div>
       </div>
 
@@ -159,7 +157,7 @@ export function StagepassLoader({ onComplete }) {
         Skip Intro &rarr;
       </button>
     </div>
-  );
+  )
 }
 
 // ============================================================================

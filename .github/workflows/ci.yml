@@ -15,6 +15,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit --audit-level=high
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run test:ui
       - run: docker compose up -d --wait db
       - run: npm run build
       - run: npm run db
@@ -22,3 +25,16 @@ jobs:
       - run: npm run test:load
       - run: npm run e2e -w frontend
       - run: node deploy/check.cjs
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan tracked files for secrets
+        run: docker run --rm -v "$PWD:/repo:ro" aquasec/trivy:0.69.3 fs --scanners secret --exit-code 1 /repo
+      - name: Build and inspect release images
+        run: |
+          for target in api web; do
+            docker build --target "$target" -t "stagepass-$target:ci" .
+            docker image save "stagepass-$target:ci" -o "$RUNNER_TEMP/$target.tar"
+            docker run --rm -v "$RUNNER_TEMP/$target.tar:/image.tar:ro" aquasec/trivy:0.69.3 image --input /image.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+          done

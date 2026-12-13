@@ -8,7 +8,11 @@ test('round trips free events and special characters through the browser URL', (
 })
 
 test('uses local calendar boundaries and whole minor units', () => {
-  const params = searchParams({ ...defaults, dateFrom: '2027-03-14', dateTo: '2027-03-14', maxPrice: 9.99 }, false, true)
+  const params = searchParams(
+    { ...defaults, dateFrom: '2027-03-14', dateTo: '2027-03-14', maxPrice: 9.99 },
+    false,
+    true
+  )
   expect(params.get('from')).toBe(new Date(2027, 2, 14).toISOString())
   expect(params.get('to')).toBe(new Date(2027, 2, 15).toISOString())
   expect(params.get('maxPriceMinor')).toBe('999')

@@ -12,8 +12,8 @@ export function EventFormModal({ open, initialEvent, onClose, onSave }) {
     dateTime: offsetDateIso(10, 19, 0),
     ticketPrice: 90,
     seatsAvailable: 100
-  });
-  const [error, setError] = useState('');
+  })
+  const [error, setError] = useState('')
 
   useEffect(() => {
     if (initialEvent) {
@@ -25,7 +25,7 @@ export function EventFormModal({ open, initialEvent, onClose, onSave }) {
         dateTime: localDate(initialEvent.dateTime),
         ticketPrice: initialEvent.ticketPrice,
         seatsAvailable: initialEvent.seatsAvailable
-      });
+      })
     } else {
       setForm({
         eventCode: `STG-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`,
@@ -35,20 +35,20 @@ export function EventFormModal({ open, initialEvent, onClose, onSave }) {
         dateTime: offsetDateIso(14, 19, 30),
         ticketPrice: 95,
         seatsAvailable: 100
-      });
+      })
     }
-    setError('');
-  }, [initialEvent, open]);
+    setError('')
+  }, [initialEvent, open])
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    const res = await onSave(form);
+    e.preventDefault()
+    const res = await onSave(form)
     if (!res.ok) {
-      setError(res.error);
+      setError(res.error)
     } else {
-      onClose();
+      onClose()
     }
-  };
+  }
 
   return (
     <Dialog
@@ -62,7 +62,8 @@ export function EventFormModal({ open, initialEvent, onClose, onSave }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1">
             <Label htmlFor="field-unique-event-code">Unique Event Code</Label>
-            <Input id="field-unique-event-code"
+            <Input
+              id="field-unique-event-code"
               disabled={!!initialEvent}
               value={form.eventCode}
               onChange={(e) => setForm({ ...form, eventCode: e.target.value })}
@@ -72,7 +73,8 @@ export function EventFormModal({ open, initialEvent, onClose, onSave }) {
           </div>
           <div className="space-y-1">
             <Label htmlFor="field-category">Category</Label>
-            <Select id="field-category"
+            <Select
+              id="field-category"
               value={form.category}
               onChange={(e) => setForm({ ...form, category: e.target.value })}
             >
@@ -86,7 +88,8 @@ export function EventFormModal({ open, initialEvent, onClose, onSave }) {
 
         <div className="space-y-1">
           <Label htmlFor="field-event-title">Event Title</Label>
-          <Input id="field-event-title"
+          <Input
+            id="field-event-title"
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             placeholder="Synthwave Nights Live"
@@ -96,7 +99,8 @@ export function EventFormModal({ open, initialEvent, onClose, onSave }) {
 
         <div className="space-y-1">
           <Label htmlFor="field-venue">Venue</Label>
-          <Input id="field-venue"
+          <Input
+            id="field-venue"
             value={form.venue}
             onChange={(e) => setForm({ ...form, venue: e.target.value })}
             placeholder="Grand Arena, City"
@@ -107,7 +111,8 @@ export function EventFormModal({ open, initialEvent, onClose, onSave }) {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="space-y-1 sm:col-span-1">
             <Label htmlFor="field-price-">Price ($)</Label>
-            <Input id="field-price-"
+            <Input
+              id="field-price-"
               type="number"
               min={0}
               step={0.01}
@@ -118,7 +123,8 @@ export function EventFormModal({ open, initialEvent, onClose, onSave }) {
           </div>
           <div className="space-y-1 sm:col-span-1">
             <Label htmlFor="field-seats-available">Seats Available</Label>
-            <Input id="field-seats-available"
+            <Input
+              id="field-seats-available"
               type="number"
               min={0}
               disabled={!!initialEvent}
@@ -129,7 +135,8 @@ export function EventFormModal({ open, initialEvent, onClose, onSave }) {
           </div>
           <div className="space-y-1 sm:col-span-1">
             <Label htmlFor="field-date-amp-time">Date &amp; Time</Label>
-            <Input id="field-date-amp-time"
+            <Input
+              id="field-date-amp-time"
               type="datetime-local"
               value={form.dateTime}
               onChange={(e) => setForm({ ...form, dateTime: e.target.value })}
@@ -152,26 +159,26 @@ export function EventFormModal({ open, initialEvent, onClose, onSave }) {
         </div>
       </form>
     </Dialog>
-  );
+  )
 }
 
 export function AddSeatsModal({ event, onClose, onConfirm }) {
-  const [seats, setSeats] = useState(25);
-  const [error, setError] = useState('');
+  const [seats, setSeats] = useState(25)
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    setSeats(25);
-    setError('');
-  }, [event?.id]);
+    setSeats(25)
+    setError('')
+  }, [event?.id])
 
-  if (!event) return null;
+  if (!event) return null
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    const res = await onConfirm(event.id, seats);
-    if (!res.ok) setError(res.error);
-    else onClose();
-  };
+    e.preventDefault()
+    const res = await onConfirm(event.id, seats)
+    if (!res.ok) setError(res.error)
+    else onClose()
+  }
 
   return (
     <Dialog
@@ -183,7 +190,8 @@ export function AddSeatsModal({ event, onClose, onConfirm }) {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1">
           <Label htmlFor="field-seats-to-add">Seats to Add</Label>
-          <Input id="field-seats-to-add"
+          <Input
+            id="field-seats-to-add"
             type="number"
             min={1}
             value={seats}
@@ -204,7 +212,7 @@ export function AddSeatsModal({ event, onClose, onConfirm }) {
         </div>
       </form>
     </Dialog>
-  );
+  )
 }
 
 // ============================================================================

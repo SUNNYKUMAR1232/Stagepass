@@ -16,7 +16,8 @@ export function readSearch(params: URLSearchParams): Filters {
   return {
     query: (params.get('q') || '').slice(0, 200),
     category: params.get('category') || 'all',
-    dateFrom: date('from'), dateTo: date('to'),
+    dateFrom: date('from'),
+    dateTo: date('to'),
     maxPrice: price && +price >= 0 && +price <= 21474836.47 ? +price : null
   }
 }
@@ -29,13 +30,16 @@ export function searchParams(filters: Filters, past: boolean, forApi: boolean) {
     if (forApi) params.set('maxPriceMinor', String(Math.round(filters.maxPrice * 100)))
     else params.set('maxPrice', String(filters.maxPrice))
   }
-  for (const [key, value] of [['from', filters.dateFrom], ['to', filters.dateTo]]) {
+  for (const [key, value] of [
+    ['from', filters.dateFrom],
+    ['to', filters.dateTo]
+  ]) {
     if (!value) continue
     const midnight = new Date(value + 'T00:00:00')
     if (key === 'to') midnight.setDate(midnight.getDate() + 1)
     params.set(key, forApi ? midnight.toISOString() : value)
   }
-  if (forApi && !past) params.set('upcoming','true')
-  if (!forApi && past) params.set('past','1')
+  if (forApi && !past) params.set('upcoming', 'true')
+  if (!forApi && past) params.set('past', '1')
   return params
 }

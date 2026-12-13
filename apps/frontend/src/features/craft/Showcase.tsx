@@ -2,19 +2,29 @@ import React, { useState, useRef } from 'react'
 import { Sparkles, Sun, Moon, Play, Check, Cpu, Boxes, Compass } from 'lucide-react'
 
 import { useGsap } from '../../motion'
-import { Button, Badge, Card, CardHeader, CardTitle, CardDescription, CardContent, PageContainer, PageHeader } from '../../ui'
+import {
+  Button,
+  Badge,
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  PageContainer,
+  PageHeader
+} from '../../ui'
 
 export function CraftShowcasePage({ theme, onToggleTheme, onReplayIntro }) {
-  const { gsap } = useGsap();
-  const [stampDemoActive, setStampDemoActive] = useState(false);
-  const demoStubRef = useRef(null);
-  const demoStampRef = useRef(null);
+  const { gsap } = useGsap()
+  const [stampDemoActive, setStampDemoActive] = useState(false)
+  const demoStubRef = useRef(null)
+  const demoStampRef = useRef(null)
 
   const triggerStampTest = () => {
-    setStampDemoActive(true);
+    setStampDemoActive(true)
     setTimeout(() => {
-      if (!gsap || !demoStampRef.current || !demoStubRef.current) return;
-      const tl = gsap.timeline();
+      if (!gsap || !demoStampRef.current || !demoStubRef.current) return
+      const tl = gsap.timeline()
       tl.fromTo(
         demoStampRef.current,
         { scale: 2.8, opacity: 0, rotation: -26 },
@@ -25,9 +35,9 @@ export function CraftShowcasePage({ theme, onToggleTheme, onReplayIntro }) {
           { x: 3, y: -2, duration: 0.04 },
           { x: 0, y: 0, duration: 0.05 }
         ]
-      });
-    }, 20);
-  };
+      })
+    }, 20)
+  }
 
   const architecturePillars = [
     {
@@ -45,7 +55,7 @@ export function CraftShowcasePage({ theme, onToggleTheme, onReplayIntro }) {
       title: '11 Visual Design Principles',
       desc: 'Asymmetrical balance, high-contrast typography, category rhythm, generous whitespace, and clear visual hierarchy.'
     }
-  ];
+  ]
 
   return (
     <PageContainer className="space-y-8">
@@ -115,7 +125,7 @@ export function CraftShowcasePage({ theme, onToggleTheme, onReplayIntro }) {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {architecturePillars.map((item) => {
-          const Icon = item.icon;
+          const Icon = item.icon
           return (
             <Card key={item.title}>
               <CardHeader>
@@ -128,22 +138,34 @@ export function CraftShowcasePage({ theme, onToggleTheme, onReplayIntro }) {
                 <p className="text-sm text-zinc-600 dark:text-zinc-400">{item.desc}</p>
               </CardContent>
             </Card>
-          );
+          )
         })}
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle>shadcn/ui Primitive Tokens</CardTitle>
-          <CardDescription>Consistent variants shared across Discover, My Bookings, and Admin Studio.</CardDescription>
+          <CardDescription>
+            Consistent variants shared across Discover, My Bookings, and Admin Studio.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="primary" size="sm">Primary</Button>
-            <Button variant="secondary" size="sm">Secondary</Button>
-            <Button variant="outline" size="sm">Outline</Button>
-            <Button variant="ghost" size="sm">Ghost</Button>
-            <Button variant="destructive" size="sm">Destructive</Button>
+            <Button variant="primary" size="sm">
+              Primary
+            </Button>
+            <Button variant="secondary" size="sm">
+              Secondary
+            </Button>
+            <Button variant="outline" size="sm">
+              Outline
+            </Button>
+            <Button variant="ghost" size="sm">
+              Ghost
+            </Button>
+            <Button variant="destructive" size="sm">
+              Destructive
+            </Button>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="violet">Concert</Badge>
@@ -157,7 +179,7 @@ export function CraftShowcasePage({ theme, onToggleTheme, onReplayIntro }) {
         </CardContent>
       </Card>
     </PageContainer>
-  );
+  )
 }
 
 // ============================================================================

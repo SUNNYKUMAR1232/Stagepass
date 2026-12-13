@@ -1,6 +1,19 @@
 import {
-  BadRequestException, Body, CanActivate, ConflictException, Controller, ExecutionContext,
-  ForbiddenException, Get, HttpCode, Injectable, Post, Req, Res, UnauthorizedException, UseGuards
+  BadRequestException,
+  Body,
+  CanActivate,
+  ConflictException,
+  Controller,
+  ExecutionContext,
+  ForbiddenException,
+  Get,
+  HttpCode,
+  Injectable,
+  Post,
+  Req,
+  Res,
+  UnauthorizedException,
+  UseGuards
 } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
 import { Prisma, User } from '@prisma/client'
@@ -60,8 +73,12 @@ export class AdminGuard implements CanActivate {
 }
 
 function checkOrigin(req: FastifyRequest) {
-  if (!process.env.APP_ORIGIN || req.headers.origin !== process.env.APP_ORIGIN ||
-      req.headers['x-stagepass'] !== '1') throw new ForbiddenException()
+  if (
+    !process.env.APP_ORIGIN ||
+    req.headers.origin !== process.env.APP_ORIGIN ||
+    req.headers['x-stagepass'] !== '1'
+  )
+    throw new ForbiddenException()
 }
 
 @Controller('api/auth')
@@ -81,10 +98,17 @@ export class AuthController {
     }
   }
 
-  private issue(reply: FastifyReply, value: string, session: { id: string, userId: string }) {
-    const accessToken = jwt.sign({ sid: session.id }, {
-      secret: secret(), issuer, subject: session.userId, expiresIn: '10m', algorithm: 'HS256'
-    })
+  private issue(reply: FastifyReply, value: string, session: { id: string; userId: string }) {
+    const accessToken = jwt.sign(
+      { sid: session.id },
+      {
+        secret: secret(),
+        issuer,
+        subject: session.userId,
+        expiresIn: '10m',
+        algorithm: 'HS256'
+      }
+    )
     reply.header('Cache-Control', 'no-store')
     reply.setCookie(cookie, value, { ...options, maxAge: lifetime })
     return { accessToken }
@@ -92,20 +116,27 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(200)
-  async login(@Body() body: unknown, @Req() req: FastifyRequest,
-              @Res({ passthrough: true }) reply: FastifyReply) {
+  async login(
+    @Body() body: unknown,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply
+  ) {
     checkOrigin(req)
     const parsed = credentials.safeParse(body)
     if (!parsed.success) throw new UnauthorizedException()
     const { email, password } = parsed.data
     const user = await this.db.user.findUnique({ where: { email } })
-    if (!await verify(user?.passwordHash ?? await this.dummy, password) || !user)
+    if (!(await verify(user?.passwordHash ?? (await this.dummy), password)) || !user)
       throw new UnauthorizedException()
     secret()
     const value = token()
-    const session = await this.db.session.create({ data: {
-      userId: user.id, digest: digest(value), expiresAt: new Date(Date.now() + lifetime * 1000)
-    } })
+    const session = await this.db.session.create({
+      data: {
+        userId: user.id,
+        digest: digest(value),
+        expiresAt: new Date(Date.now() + lifetime * 1000)
+      }
+    })
     return this.issue(reply, value, session)
   }
 
@@ -138,9 +169,13 @@ export class AuthController {
 
   @Get('me')
   @UseGuards(AccessGuard)
-  me(@Req() req: Request) { return req.user }
+  me(@Req() req: Request) {
+    return req.user
+  }
 
   @Get('admin')
   @UseGuards(AccessGuard, AdminGuard)
-  admin() { return { role: 'ADMIN' } }
+  admin() {
+    return { role: 'ADMIN' }
+  }
 }

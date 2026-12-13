@@ -4,7 +4,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify'
 
 @Injectable()
 export class CatalogCache {
-  private entries = new Map<string, { expires: number, result: Promise<unknown> }>()
+  private entries = new Map<string, { expires: number; result: Promise<unknown> }>()
   hits = 0
   misses = 0
 
@@ -17,7 +17,7 @@ export class CatalogCache {
     this.misses++
     this.entries.delete(key)
     if (this.entries.size >= 128) this.entries.delete(this.entries.keys().next().value!)
-    const result = load().catch(error => {
+    const result = load().catch((error) => {
       if (this.entries.get(key)?.result === result) this.entries.delete(key)
       throw error
     })
@@ -25,7 +25,9 @@ export class CatalogCache {
     return result
   }
 
-  clear() { this.entries.clear() }
+  clear() {
+    this.entries.clear()
+  }
 }
 
 export function bucket(req: FastifyRequest) {
@@ -45,24 +47,40 @@ export class Telemetry {
 
   attach(server: FastifyInstance, cache: CatalogCache) {
     const codes: Record<number, string> = {
-      400: 'INVALID_REQUEST', 401: 'UNAUTHENTICATED', 403: 'FORBIDDEN', 404: 'NOT_FOUND',
-      409: 'CONFLICT', 413: 'PAYLOAD_TOO_LARGE', 415: 'UNSUPPORTED_MEDIA_TYPE',
-      429: 'RATE_LIMITED', 500: 'INTERNAL_ERROR', 503: 'SERVICE_UNAVAILABLE'
+      400: 'INVALID_REQUEST',
+      401: 'UNAUTHENTICATED',
+      403: 'FORBIDDEN',
+      404: 'NOT_FOUND',
+      409: 'CONFLICT',
+      413: 'PAYLOAD_TOO_LARGE',
+      415: 'UNSUPPORTED_MEDIA_TYPE',
+      429: 'RATE_LIMITED',
+      500: 'INTERNAL_ERROR',
+      503: 'SERVICE_UNAVAILABLE'
     }
     server.addHook('preSerialization', async (req, reply, payload) => {
       const status = reply.statusCode
       if (status < 400) return payload
-      const body = payload as { code?: string, message?: string, unitPriceMinor?: number }
+      const body = payload as { code?: string; message?: string; unitPriceMinor?: number }
       const priceChanged = body.code === 'PRICE_CHANGED'
-      return { error: {
-        code: priceChanged || body.code === 'INSUFFICIENT_SEATS' || body.code === 'EVENT_STARTED' || body.code === 'KEY_REUSED' ? body.code : codes[status] ?? 'REQUEST_FAILED',
-        message: status >= 500 ? 'Service unavailable' : body.message ?? 'Request failed',
-        requestId: req.id,
-        ...(priceChanged ? { unitPriceMinor: body.unitPriceMinor } : {})
-      } }
+      return {
+        error: {
+          code:
+            priceChanged ||
+            body.code === 'INSUFFICIENT_SEATS' ||
+            body.code === 'EVENT_STARTED' ||
+            body.code === 'KEY_REUSED'
+              ? body.code
+              : (codes[status] ?? 'REQUEST_FAILED'),
+          message: status >= 500 ? 'Service unavailable' : (body.message ?? 'Request failed'),
+          requestId: req.id,
+          ...(priceChanged ? { unitPriceMinor: body.unitPriceMinor } : {})
+        }
+      }
     })
     server.addHook('onSend', async (req, reply, payload) => {
-      reply.header('X-Request-Id', req.id)
+      reply
+        .header('X-Request-Id', req.id)
         .header('X-Content-Type-Options', 'nosniff')
         .header('X-Frame-Options', 'DENY')
         .header('Referrer-Policy', 'no-referrer')
@@ -80,17 +98,30 @@ export class Telemetry {
       this.increment('stagepass_http_duration_seconds_sum{' + labels + '}', ms / 1000)
       this.increment('stagepass_http_duration_seconds_count{' + labels + '}')
       for (const limit of [0.01, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, Infinity]) {
-        this.increment('stagepass_http_duration_seconds_bucket{' + labels +
-          ',le="' + (limit === Infinity ? '+Inf' : limit) + '"}', ms <= limit * 1000 ? 1 : 0)
+        this.increment(
+          'stagepass_http_duration_seconds_bucket{' +
+            labels +
+            ',le="' +
+            (limit === Infinity ? '+Inf' : limit) +
+            '"}',
+          ms <= limit * 1000 ? 1 : 0
+        )
       }
       if (process.env.NODE_ENV !== 'test') {
         const user = (req as FastifyRequest & { user?: { id: string } }).user
         const params = req.params as { id?: string } | undefined
-        console.log(JSON.stringify({
-          timestamp: new Date().toISOString(), requestId: req.id, route, method: req.method,
-          status, durationMs: Math.round(ms * 100) / 100, actorId: user?.id,
-          resourceId: status < 300 ? params?.id : undefined
-        }))
+        console.log(
+          JSON.stringify({
+            timestamp: new Date().toISOString(),
+            requestId: req.id,
+            route,
+            method: req.method,
+            status,
+            durationMs: Math.round(ms * 100) / 100,
+            actorId: user?.id,
+            resourceId: status < 300 ? params?.id : undefined
+          })
+        )
       }
     })
   }
@@ -108,7 +139,10 @@ export class Telemetry {
 
 @Controller('metrics')
 export class MetricsController {
-  constructor(private telemetry: Telemetry, private cache: CatalogCache) {}
+  constructor(
+    private telemetry: Telemetry,
+    private cache: CatalogCache
+  ) {}
 
   @Get()
   @Header('Content-Type', 'text/plain; version=0.0.4; charset=utf-8')
@@ -116,8 +150,13 @@ export class MetricsController {
     const secret = process.env.METRICS_TOKEN
     const expected = Buffer.from('Bearer ' + secret)
     const provided = Buffer.from(authorization ?? '')
-    if (!secret || secret.length < 32 || expected.length !== provided.length ||
-        !timingSafeEqual(expected, provided)) throw new UnauthorizedException()
+    if (
+      !secret ||
+      secret.length < 32 ||
+      expected.length !== provided.length ||
+      !timingSafeEqual(expected, provided)
+    )
+      throw new UnauthorizedException()
     return this.telemetry.render(this.cache)
   }
 }

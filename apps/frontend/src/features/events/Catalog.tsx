@@ -1,21 +1,28 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Ticket, Calendar, MapPin, Search, Sparkles, Flame, ArrowRight, RotateCcw, Clock } from 'lucide-react'
-import { CATEGORY_META, formatPrice, isEventPast, isEventSoldOut, canBookEvent, formatEventDate } from '../../domain'
+import {
+  CATEGORY_META,
+  formatPrice,
+  isEventPast,
+  isEventSoldOut,
+  canBookEvent,
+  formatEventDate
+} from '../../domain'
 import { useGsap } from '../../motion'
 import { cn, Button, Badge, Card, Input, Label, Progress } from '../../ui'
 
 export function FeaturedHero({ event, onBook, animateTrigger }) {
-  const { gsap } = useGsap();
-  const heroRef = useRef(null);
+  const { gsap } = useGsap()
+  const heroRef = useRef(null)
 
   useEffect(() => {
-    if (!gsap || !heroRef.current || !animateTrigger) return;
+    if (!gsap || !heroRef.current || !animateTrigger) return
     const ctx = gsap.context(() => {
       gsap.fromTo(
         '.js-hero-item',
         { y: 24, opacity: 0 },
         { y: 0, opacity: 1, duration: 0.65, stagger: 0.08, ease: 'power3.out' }
-      );
+      )
       gsap.to('.js-hero-orb', {
         y: -14,
         x: 10,
@@ -24,41 +31,43 @@ export function FeaturedHero({ event, onBook, animateTrigger }) {
         repeat: -1,
         yoyo: true,
         ease: 'sine.inOut'
-      });
-    }, heroRef);
-    return () => ctx.revert();
-  }, [gsap, animateTrigger, event?.id]);
+      })
+    }, heroRef)
+    return () => ctx.revert()
+  }, [gsap, animateTrigger, event?.id])
 
-  if (!event) return null;
+  if (!event) return null
 
-  const meta = CATEGORY_META[event.category] || CATEGORY_META.concert;
-  const dateInfo = formatEventDate(event.dateTime);
-  const bookable = canBookEvent(event);
-  const soldPct = Math.round(((event.totalSeats - event.seatsAvailable) / Math.max(event.totalSeats, 1)) * 100);
+  const meta = CATEGORY_META[event.category] || CATEGORY_META.concert
+  const dateInfo = formatEventDate(event.dateTime)
+  const bookable = canBookEvent(event)
+  const soldPct = Math.round(
+    ((event.totalSeats - event.seatsAvailable) / Math.max(event.totalSeats, 1)) * 100
+  )
 
   const handleMouseMove = (e) => {
-    if (!gsap || !heroRef.current) return;
-    const rect = heroRef.current.getBoundingClientRect();
-    const rx = ((e.clientY - rect.top) / rect.height - 0.5) * -4;
-    const ry = ((e.clientX - rect.left) / rect.width - 0.5) * 4;
+    if (!gsap || !heroRef.current) return
+    const rect = heroRef.current.getBoundingClientRect()
+    const rx = ((e.clientY - rect.top) / rect.height - 0.5) * -4
+    const ry = ((e.clientX - rect.left) / rect.width - 0.5) * 4
     gsap.to(heroRef.current, {
       rotateX: rx,
       rotateY: ry,
       transformPerspective: 900,
       duration: 0.35,
       ease: 'power2.out'
-    });
-  };
+    })
+  }
 
   const handleMouseLeave = () => {
-    if (!gsap || !heroRef.current) return;
+    if (!gsap || !heroRef.current) return
     gsap.to(heroRef.current, {
       rotateX: 0,
       rotateY: 0,
       duration: 0.55,
       ease: 'power3.out'
-    });
-  };
+    })
+  }
 
   return (
     <section
@@ -165,7 +174,7 @@ export function FeaturedHero({ event, onBook, animateTrigger }) {
         </div>
       </div>
     </section>
-  );
+  )
 }
 
 export function FilterDock({ filters, onChange, onReset, maxAvailablePrice, resultCount }) {
@@ -175,14 +184,14 @@ export function FilterDock({ filters, onChange, onReset, maxAvailablePrice, resu
     { id: 'conference', label: 'Conference' },
     { id: 'sports', label: 'Sports' },
     { id: 'theatre', label: 'Theatre' }
-  ];
+  ]
 
   const hasActiveFilters =
     Boolean(filters.query) ||
     filters.category !== 'all' ||
     Boolean(filters.dateFrom) ||
     Boolean(filters.dateTo) ||
-    filters.maxPrice < maxAvailablePrice;
+    filters.maxPrice < maxAvailablePrice
 
   return (
     <Card className="p-4 sm:p-5 space-y-4">
@@ -200,7 +209,7 @@ export function FilterDock({ filters, onChange, onReset, maxAvailablePrice, resu
 
         <div className="flex flex-wrap items-center gap-1.5">
           {categories.map((cat) => {
-            const active = filters.category === cat.id;
+            const active = filters.category === cat.id
             return (
               <button
                 key={cat.id}
@@ -215,7 +224,7 @@ export function FilterDock({ filters, onChange, onReset, maxAvailablePrice, resu
               >
                 {cat.label}
               </button>
-            );
+            )
           })}
         </div>
       </div>
@@ -223,7 +232,8 @@ export function FilterDock({ filters, onChange, onReset, maxAvailablePrice, resu
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 pt-2 border-t border-zinc-200/70 dark:border-zinc-800/80 items-end">
         <div className="lg:col-span-3 space-y-1">
           <Label htmlFor="field-from-date">From Date</Label>
-          <Input id="field-from-date"
+          <Input
+            id="field-from-date"
             type="date"
             value={filters.dateFrom}
             onChange={(e) => onChange({ ...filters, dateFrom: e.target.value })}
@@ -232,7 +242,8 @@ export function FilterDock({ filters, onChange, onReset, maxAvailablePrice, resu
 
         <div className="lg:col-span-3 space-y-1">
           <Label htmlFor="field-to-date">To Date</Label>
-          <Input id="field-to-date"
+          <Input
+            id="field-to-date"
             type="date"
             value={filters.dateTo}
             onChange={(e) => onChange({ ...filters, dateTo: e.target.value })}
@@ -242,11 +253,10 @@ export function FilterDock({ filters, onChange, onReset, maxAvailablePrice, resu
         <div className="lg:col-span-4 space-y-1.5">
           <div className="flex items-center justify-between text-xs">
             <Label htmlFor="field-max-ticket-price">Max Ticket Price</Label>
-            <span className="font-mono font-semibold tabular-nums">
-              {formatPrice(filters.maxPrice)}
-            </span>
+            <span className="font-mono font-semibold tabular-nums">{formatPrice(filters.maxPrice)}</span>
           </div>
-          <input id="field-max-ticket-price"
+          <input
+            id="field-max-ticket-price"
             type="range"
             min={0}
             max={maxAvailablePrice}
@@ -266,7 +276,7 @@ export function FilterDock({ filters, onChange, onReset, maxAvailablePrice, resu
         </div>
       </div>
     </Card>
-  );
+  )
 }
 
 /**
@@ -274,7 +284,7 @@ export function FilterDock({ filters, onChange, onReset, maxAvailablePrice, resu
  * Guarantees zero broken images while delivering a concert-poster visual header.
  */
 export function EventCardMedia({ event }) {
-  const [imgFailed, setImgFailed] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false)
 
   if (event.imageUrl && !imgFailed) {
     return (
@@ -284,10 +294,10 @@ export function EventCardMedia({ event }) {
         onError={() => setImgFailed(true)}
         className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
       />
-    );
+    )
   }
 
-  const uid = `art-${event.id}`;
+  const uid = `art-${event.id}`
 
   if (event.category === 'conference') {
     return (
@@ -334,7 +344,7 @@ export function EventCardMedia({ event }) {
           fill="#02050B"
         />
       </svg>
-    );
+    )
   }
 
   if (event.category === 'sports') {
@@ -367,12 +377,21 @@ export function EventCardMedia({ event }) {
         {/* Illuminated turf & pitch lines */}
         <polygon points="0,152 400,152 400,225 0,225" fill="#0B3B24" />
         <line x1="0" y1="176" x2="400" y2="176" stroke="#84CC16" strokeWidth="1.5" opacity="0.45" />
-        <ellipse cx="200" cy="186" rx="58" ry="16" fill="none" stroke="#BEF264" strokeWidth="1.8" opacity="0.55" />
+        <ellipse
+          cx="200"
+          cy="186"
+          rx="58"
+          ry="16"
+          fill="none"
+          stroke="#BEF264"
+          strokeWidth="1.8"
+          opacity="0.55"
+        />
         <line x1="200" y1="152" x2="200" y2="225" stroke="#BEF264" strokeWidth="1.4" opacity="0.4" />
         {/* Stadium stands silhouette */}
         <path d="M0 152 Q200 112 400 152 L400 132 Q200 94 0 132 Z" fill="#040D09" opacity="0.85" />
       </svg>
-    );
+    )
   }
 
   if (event.category === 'theatre') {
@@ -407,7 +426,7 @@ export function EventCardMedia({ event }) {
         <ellipse cx="200" cy="186" rx="115" ry="18" fill="#F59E0B" opacity="0.24" />
         <rect x="0" y="186" width="400" height="39" fill="#0E0507" opacity="0.9" />
       </svg>
-    );
+    )
   }
 
   // Default: Concert (Vibrant neon magenta/violet laser beams, LED stage screen & crowd silhouettes)
@@ -459,17 +478,17 @@ export function EventCardMedia({ event }) {
         fill="#090512"
       />
     </svg>
-  );
+  )
 }
 
 export function EventCard({ event, onBook }) {
-  const meta = CATEGORY_META[event.category] || CATEGORY_META.concert;
-  const dateInfo = formatEventDate(event.dateTime);
-  const past = isEventPast(event);
-  const soldOut = isEventSoldOut(event);
-  const bookable = canBookEvent(event);
-  const pctLeft = Math.round((event.seatsAvailable / Math.max(event.totalSeats, 1)) * 100);
-  const almostSoldOut = bookable && pctLeft <= 15;
+  const meta = CATEGORY_META[event.category] || CATEGORY_META.concert
+  const dateInfo = formatEventDate(event.dateTime)
+  const past = isEventPast(event)
+  const soldOut = isEventSoldOut(event)
+  const bookable = canBookEvent(event)
+  const pctLeft = Math.round((event.seatsAvailable / Math.max(event.totalSeats, 1)) * 100)
+  const almostSoldOut = bookable && pctLeft <= 15
 
   return (
     <Card
@@ -488,17 +507,26 @@ export function EventCard({ event, onBook }) {
         {/* Status pills overlaid top-left */}
         <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
           {almostSoldOut && (
-            <Badge variant="destructive" className="animate-pulse backdrop-blur-md bg-red-600/85 text-white border-red-400/40">
+            <Badge
+              variant="destructive"
+              className="animate-pulse backdrop-blur-md bg-red-600/85 text-white border-red-400/40"
+            >
               <Flame className="h-3 w-3" /> Almost Sold Out
             </Badge>
           )}
           {soldOut && !past && (
-            <Badge variant="secondary" className="backdrop-blur-md bg-zinc-900/85 text-zinc-200 border border-zinc-700">
+            <Badge
+              variant="secondary"
+              className="backdrop-blur-md bg-zinc-900/85 text-zinc-200 border border-zinc-700"
+            >
               Sold Out
             </Badge>
           )}
           {past && (
-            <Badge variant="outline" className="backdrop-blur-md bg-zinc-900/80 text-zinc-200 border-zinc-600">
+            <Badge
+              variant="outline"
+              className="backdrop-blur-md bg-zinc-900/80 text-zinc-200 border-zinc-600"
+            >
               <Clock className="h-3 w-3" /> Past
             </Badge>
           )}
@@ -574,5 +602,5 @@ export function EventCard({ event, onBook }) {
         </div>
       </div>
     </Card>
-  );
+  )
 }

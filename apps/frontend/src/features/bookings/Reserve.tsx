@@ -5,68 +5,64 @@ import { useGsap } from '../../motion'
 import { cn, Button, Separator, Dialog } from '../../ui'
 
 export function BookingModal({ event, onClose, onConfirm }) {
-  const { gsap } = useGsap();
-  const [tickets, setTickets] = useState(1);
-  const [animatedTotal, setAnimatedTotal] = useState(event?.ticketPrice || 0);
-  const [error, setError] = useState('');
-  const dotsRef = useRef(null);
-  const prevTotalRef = useRef(event?.ticketPrice || 0);
+  const { gsap } = useGsap()
+  const [tickets, setTickets] = useState(1)
+  const [animatedTotal, setAnimatedTotal] = useState(event?.ticketPrice || 0)
+  const [error, setError] = useState('')
+  const dotsRef = useRef(null)
+  const prevTotalRef = useRef(event?.ticketPrice || 0)
 
   useEffect(() => {
-    setTickets(1);
-    setError('');
-    const initial = event?.ticketPrice || 0;
-    setAnimatedTotal(initial);
-    prevTotalRef.current = initial;
-  }, [event?.id]);
+    setTickets(1)
+    setError('')
+    const initial = event?.ticketPrice || 0
+    setAnimatedTotal(initial)
+    prevTotalRef.current = initial
+  }, [event?.id])
 
   useEffect(() => {
-    if (!event) return;
-    const targetTotal = event.ticketPrice * tickets;
+    if (!event) return
+    const targetTotal = event.ticketPrice * tickets
 
     if (!gsap) {
-      setAnimatedTotal(targetTotal);
-      prevTotalRef.current = targetTotal;
-      return;
+      setAnimatedTotal(targetTotal)
+      prevTotalRef.current = targetTotal
+      return
     }
 
-    const priceProxy = { val: prevTotalRef.current };
+    const priceProxy = { val: prevTotalRef.current }
     const priceTween = gsap.to(priceProxy, {
       val: targetTotal,
       duration: 0.35,
       ease: 'power2.out',
       onUpdate: () => setAnimatedTotal(Math.round(priceProxy.val * 100) / 100),
       onComplete: () => {
-        prevTotalRef.current = targetTotal;
+        prevTotalRef.current = targetTotal
       }
-    });
+    })
 
     const ctx = gsap.context(() => {
-      const targetDot = dotsRef.current?.querySelector(`[data-seat-idx="${tickets - 1}"]`);
+      const targetDot = dotsRef.current?.querySelector(`[data-seat-idx="${tickets - 1}"]`)
       if (targetDot) {
-        gsap.fromTo(
-          targetDot,
-          { scale: 1.55 },
-          { scale: 1.1, duration: 0.45, ease: 'elastic.out(1, 0.5)' }
-        );
+        gsap.fromTo(targetDot, { scale: 1.55 }, { scale: 1.1, duration: 0.45, ease: 'elastic.out(1, 0.5)' })
       }
-    }, dotsRef);
+    }, dotsRef)
 
     return () => {
-      priceTween.kill();
-      ctx.revert();
-    };
-  }, [tickets, event, gsap]);
+      priceTween.kill()
+      ctx.revert()
+    }
+  }, [tickets, event, gsap])
 
-  if (!event) return null;
-  const meta = CATEGORY_META[event.category] || CATEGORY_META.concert;
-  const dateInfo = formatEventDate(event.dateTime);
-  const previewDots = Math.min(event.seatsAvailable, 24);
+  if (!event) return null
+  const meta = CATEGORY_META[event.category] || CATEGORY_META.concert
+  const dateInfo = formatEventDate(event.dateTime)
+  const previewDots = Math.min(event.seatsAvailable, 24)
 
   const handleSubmit = async () => {
-    const res = await onConfirm(event.id, tickets);
-    if (res && !res.ok) setError(res.error);
-  };
+    const res = await onConfirm(event.id, tickets)
+    if (res && !res.ok) setError(res.error)
+  }
 
   return (
     <Dialog
@@ -102,7 +98,7 @@ export function BookingModal({ event, onClose, onConfirm }) {
           </div>
           <div className="flex flex-wrap gap-1.5">
             {Array.from({ length: previewDots }, (_, i) => {
-              const claimed = i < tickets;
+              const claimed = i < tickets
               return (
                 <span
                   key={i}
@@ -114,7 +110,7 @@ export function BookingModal({ event, onClose, onConfirm }) {
                       : 'bg-zinc-200 dark:bg-zinc-800'
                   )}
                 />
-              );
+              )
             })}
             {event.seatsAvailable > previewDots && (
               <span className="text-[10px] font-mono text-zinc-500 self-center ml-1">
@@ -131,8 +127,8 @@ export function BookingModal({ event, onClose, onConfirm }) {
               variant="outline"
               size="icon"
               onClick={() => {
-                setError('');
-                setTickets((t) => Math.max(1, t - 1));
+                setError('')
+                setTickets((t) => Math.max(1, t - 1))
               }}
               aria-label="Remove one pass"
               disabled={tickets <= 1}
@@ -144,8 +140,8 @@ export function BookingModal({ event, onClose, onConfirm }) {
               variant="outline"
               size="icon"
               onClick={() => {
-                setError('');
-                setTickets((t) => Math.min(event.seatsAvailable, t + 1));
+                setError('')
+                setTickets((t) => Math.min(event.seatsAvailable, t + 1))
               }}
               aria-label="Add one pass"
               disabled={tickets >= event.seatsAvailable}
@@ -171,5 +167,5 @@ export function BookingModal({ event, onClose, onConfirm }) {
         </div>
       </div>
     </Dialog>
-  );
+  )
 }

@@ -4,7 +4,7 @@ import { useToast } from './provider'
 import { useGsap } from './motion'
 
 export function cn(...classes) {
-  return classes.filter(Boolean).join(' ');
+  return classes.filter(Boolean).join(' ')
 }
 
 export function Button({
@@ -22,18 +22,16 @@ export function Button({
       'bg-zinc-100 text-zinc-900 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700',
     outline:
       'border border-zinc-200 bg-transparent text-zinc-900 hover:bg-zinc-100 dark:border-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-800/80',
-    ghost:
-      'bg-transparent text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800',
-    destructive:
-      'bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-500 shadow-sm'
-  };
+    ghost: 'bg-transparent text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800',
+    destructive: 'bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-500 shadow-sm'
+  }
 
   const sizes = {
     sm: 'h-8 px-3 text-xs rounded-lg gap-1.5',
     md: 'h-9 px-4 text-sm rounded-lg gap-2',
     lg: 'h-11 px-6 text-sm rounded-xl gap-2',
     icon: 'h-9 w-9 rounded-lg justify-center'
-  };
+  }
 
   return (
     <button
@@ -48,7 +46,7 @@ export function Button({
     >
       {children}
     </button>
-  );
+  )
 }
 
 export function Badge({ variant = 'default', className = '', children }) {
@@ -62,7 +60,7 @@ export function Badge({ variant = 'default', className = '', children }) {
     cyan: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30',
     lime: 'bg-lime-500/15 text-lime-700 dark:text-lime-300 border border-lime-500/30',
     amber: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30'
-  };
+  }
 
   return (
     <span
@@ -74,7 +72,7 @@ export function Badge({ variant = 'default', className = '', children }) {
     >
       {children}
     </span>
-  );
+  )
 }
 
 export function Card({ className = '', children, ...props }) {
@@ -88,23 +86,23 @@ export function Card({ className = '', children, ...props }) {
     >
       {children}
     </div>
-  );
+  )
 }
 
 export function CardHeader({ className = '', children }) {
-  return <div className={cn('p-6 pb-3 space-y-1', className)}>{children}</div>;
+  return <div className={cn('p-6 pb-3 space-y-1', className)}>{children}</div>
 }
 
 export function CardTitle({ className = '', children }) {
-  return <h3 className={cn('text-lg font-semibold tracking-tight', className)}>{children}</h3>;
+  return <h3 className={cn('text-lg font-semibold tracking-tight', className)}>{children}</h3>
 }
 
 export function CardDescription({ className = '', children }) {
-  return <p className={cn('text-sm text-zinc-500 dark:text-zinc-400', className)}>{children}</p>;
+  return <p className={cn('text-sm text-zinc-500 dark:text-zinc-400', className)}>{children}</p>
 }
 
 export function CardContent({ className = '', children }) {
-  return <div className={cn('p-6 pt-3', className)}>{children}</div>;
+  return <div className={cn('p-6 pt-3', className)}>{children}</div>
 }
 
 export function Input({ className = '', ...props }) {
@@ -116,18 +114,15 @@ export function Input({ className = '', ...props }) {
       )}
       {...props}
     />
-  );
+  )
 }
 
 export function Label({ className = '', children, ...props }) {
   return (
-    <label
-      className={cn('text-xs font-medium text-zinc-700 dark:text-zinc-300', className)}
-      {...props}
-    >
+    <label className={cn('text-xs font-medium text-zinc-700 dark:text-zinc-300', className)} {...props}>
       {children}
     </label>
-  );
+  )
 }
 
 export function Select({ className = '', children, ...props }) {
@@ -141,28 +136,23 @@ export function Select({ className = '', children, ...props }) {
     >
       {children}
     </select>
-  );
+  )
 }
 
 export function Separator({ className = '' }) {
-  return <div className={cn('h-px w-full bg-zinc-200 dark:bg-zinc-800', className)} />;
+  return <div className={cn('h-px w-full bg-zinc-200 dark:bg-zinc-800', className)} />
 }
 
 export function Progress({ value = 0, className = '', indicatorClassName = 'bg-violet-500' }) {
-  const clamped = Math.max(0, Math.min(100, value));
+  const clamped = Math.max(0, Math.min(100, value))
   return (
-    <div
-      className={cn(
-        'h-2 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800',
-        className
-      )}
-    >
+    <div className={cn('h-2 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800', className)}>
       <div
         className={cn('h-full rounded-full transition-all duration-300', indicatorClassName)}
         style={{ width: `${clamped}%` }}
       />
     </div>
-  );
+  )
 }
 
 export function TabsList({ className = '', children }) {
@@ -175,7 +165,7 @@ export function TabsList({ className = '', children }) {
     >
       {children}
     </div>
-  );
+  )
 }
 
 export function TabsTrigger({ active, onClick, className = '', children }) {
@@ -193,26 +183,39 @@ export function TabsTrigger({ active, onClick, className = '', children }) {
     >
       {children}
     </button>
-  );
+  )
 }
 
-export function Dialog({ open, onClose, title, description, children, footer = null, maxWidth = 'max-w-md' }) {
-  const { gsap } = useGsap();
-  const panelRef = useRef(null);
+export function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  footer = null,
+  maxWidth = 'max-w-md'
+}) {
+  const { gsap } = useGsap()
+  const panelRef = useRef(null)
   const titleId = React.useId()
 
   useEffect(() => {
     if (!open) return
     const previous = document.activeElement
     const panel = panelRef.current
-    const controls = () => [...panel.querySelectorAll('button:enabled,input:enabled,select:enabled,a[href],textarea:enabled')]
+    const controls = () => [
+      ...panel.querySelectorAll('button:enabled,input:enabled,select:enabled,a[href],textarea:enabled')
+    ]
     controls()[0]?.focus()
     function contain(event) {
       if (event.key !== 'Tab') return
       const items = controls()
-      const first = items[0], last = items.at(-1)
-      if (!panel.contains(document.activeElement) ||
-          document.activeElement === (event.shiftKey ? first : last)) {
+      const first = items[0],
+        last = items.at(-1)
+      if (
+        !panel.contains(document.activeElement) ||
+        document.activeElement === (event.shiftKey ? first : last)
+      ) {
         event.preventDefault()
         ;(event.shiftKey ? last : first)?.focus()
       }
@@ -225,27 +228,27 @@ export function Dialog({ open, onClose, title, description, children, footer = n
   }, [open])
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) return
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
 
   useEffect(() => {
-    if (!open || !gsap || !panelRef.current) return;
+    if (!open || !gsap || !panelRef.current) return
     const ctx = gsap.context(() => {
       gsap.fromTo(
         panelRef.current,
         { scale: 0.92, y: 20, opacity: 0 },
         { scale: 1, y: 0, opacity: 1, duration: 0.34, ease: 'back.out(1.5)' }
-      );
-    }, panelRef);
-    return () => ctx.revert();
-  }, [open, gsap]);
+      )
+    }, panelRef)
+    return () => ctx.revert()
+  }, [open, gsap])
 
-  if (!open) return null;
+  if (!open) return null
 
   return (
     <div
@@ -265,10 +268,10 @@ export function Dialog({ open, onClose, title, description, children, footer = n
       >
         <div className="flex items-start justify-between gap-4 p-5 pb-3 border-b border-zinc-200 dark:border-zinc-800">
           <div>
-            <h3 id={titleId} className="text-base font-semibold tracking-tight">{title}</h3>
-            {description && (
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{description}</p>
-            )}
+            <h3 id={titleId} className="text-base font-semibold tracking-tight">
+              {title}
+            </h3>
+            {description && <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{description}</p>}
           </div>
           <button
             type="button"
@@ -289,12 +292,12 @@ export function Dialog({ open, onClose, title, description, children, footer = n
         )}
       </div>
     </div>
-  );
+  )
 }
 
 export function ToastViewport() {
-  const { toasts, dismissToast } = useToast();
-  if (!toasts.length) return null;
+  const { toasts, dismissToast } = useToast()
+  if (!toasts.length) return null
 
   return (
     <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 w-[calc(100vw-2rem)] max-w-sm">
@@ -306,8 +309,8 @@ export function ToastViewport() {
             t.variant === 'error'
               ? 'border-red-500/40 bg-red-950/90 text-red-50'
               : t.variant === 'success'
-              ? 'border-emerald-500/40 bg-zinc-950/95 text-zinc-50'
-              : 'border-zinc-700 bg-zinc-900/95 text-zinc-50'
+                ? 'border-emerald-500/40 bg-zinc-950/95 text-zinc-50'
+                : 'border-zinc-700 bg-zinc-900/95 text-zinc-50'
           )}
         >
           {t.variant === 'error' ? (
@@ -329,7 +332,7 @@ export function ToastViewport() {
         </div>
       ))}
     </div>
-  );
+  )
 }
 
 export function AppShell({ theme, header, children }) {
@@ -346,15 +349,11 @@ export function AppShell({ theme, header, children }) {
         <ToastViewport />
       </div>
     </div>
-  );
+  )
 }
 
 export function PageContainer({ className = '', children }) {
-  return (
-    <div className={cn('mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8', className)}>
-      {children}
-    </div>
-  );
+  return <div className={cn('mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8', className)}>{children}</div>
 }
 
 export function PageHeader({ eyebrow, title, description, actions }) {
@@ -367,13 +366,11 @@ export function PageHeader({ eyebrow, title, description, actions }) {
           </p>
         )}
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{title}</h1>
-        {description && (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-2xl">{description}</p>
-        )}
+        {description && <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-2xl">{description}</p>}
       </div>
       {actions && <div className="shrink-0">{actions}</div>}
     </div>
-  );
+  )
 }
 
 // ============================================================================

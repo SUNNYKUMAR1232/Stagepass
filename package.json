@@ -11,6 +11,9 @@
     "apps/*"
   ],
   "scripts": {
+    "lint": "eslint apps/backend/src apps/frontend/src",
+    "format:check": "prettier --check apps/backend/src apps/frontend/src",
+    "test:ui": "npm test -w frontend",
     "build": "npm run build --workspaces",
     "test": "npm test -w backend",
     "test:load": "node apps/backend/test/load.cjs",
