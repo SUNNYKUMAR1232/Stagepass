@@ -238,5 +238,57 @@
     {
         "role":  "assistant",
         "message":  "The expanded suite now passes 28 backend tests, including rollback on booking insertion failure and event search boundary checks. All three browser tests passed, including keyboard focus restoration. I’ll finish the Docker check and update the reports with the new results and remaining gaps."
+    },
+    {
+        "role":  "assistant",
+        "message":  "Continued the audit remediation and fixed the highest-priority defects.\n\n### Completed\n\n- ✅ Price reconfirmation when event prices change\n- ✅ Prevention of seat additions after showtime\n- ✅ Duplicate booking recovery after browser reload\n- ✅ Cross-tab account protection\n- ✅ Standardized API errors with request IDs\n- ✅ Accessible form labels and keyboard navigation\n- ✅ Genuine Red–Green–Refactor Git commits\n\n### Latest verification\n\n| Check | Result |\n|---|---:|\n| Backend tests | 28/28 passed |\n| Browser E2E tests | 3/3 passed |\n| Backend line coverage | 90.83% |\n| Docker smoke test | Passed |\n| Oversold tickets | 0 |\n\nUpdated the [audit report](./reports/plan-audit.md), [test report](./reports/test-report.md), README and conversation export.\n\n### Remaining work\n\n- Modular frontend TypeScript migration\n- Clean Architecture separation\n- Server-side search and pagination integration\n- Swagger/OpenAPI documentation\n- Additional CI and deployment hardening\n\nThe original Git history limitation remains. New development now follows the test-first workflow."
+    },
+    {
+        "role":  "user",
+        "message":  "do\n"
+    },
+    {
+        "role":  "assistant",
+        "message":  "I’ll work through the remaining audit items, starting with server-side search and pagination. I’ll check the UI and API contracts first so the changes preserve the existing booking and admin workflows."
+    },
+    {
+        "role":  "assistant",
+        "message":  "The new tests confirmed two gaps. The wallet didn’t accept a status filter, and the API had no OpenAPI document. I’ll add both and make dashboard totals independent of the page currently displayed."
+    },
+    {
+        "role":  "assistant",
+        "message":  "All 30 backend tests passed. The API now exposes `/api/openapi.json`, filters wallet entries before pagination, and calculates dashboard totals across the catalog. I’ll move the UI onto bounded pages and add a browser test that finds a show outside the first page."
+    },
+    {
+        "role":  "assistant",
+        "message":  "The frontend now builds as TypeScript, with separate modules for discovery, booking, authentication, and admin forms. The new filter tests passed. I’ll check the browser workflow after the split, including pagination and restoring search filters after reload."
+    },
+    {
+        "role":  "assistant",
+        "message":  "All four Chrome scenarios passed, including paging through 13 shows and restoring the search after reload. I’ll now separate booking and cancellation rules from NestJS and Prisma so we can test the rules without a database and keep PostgreSQL responsible for locking and rollback."
+    },
+    {
+        "role":  "assistant",
+        "message":  "The booking and cancellation rules now run independently of NestJS and Prisma. All 38 backend tests passed, including the PostgreSQL concurrency checks. I’ll add CI quality gates, verify the release proxy’s client limits, and check for conflicting admin edits."
+    },
+    {
+        "role":  "assistant",
+        "message":  "The concurrent-edit test initially showed both admins overwriting the same version. With the migration applied, one update succeeds and the other gets a conflict. The proxy quota test also passed. I’ll now check the packaged release and CI commands."
+    },
+    {
+        "role":  "assistant",
+        "message":  "Docker passed with a fresh database, and the OpenAPI document was reachable through Caddy. The screenshot run also caught old search results staying clickable while a new query was pending. I’ve replaced them with a loading message and am rerunning that workflow."
+    },
+    {
+        "role":  "user",
+        "message":  "continue\n"
+    },
+    {
+        "role":  "assistant",
+        "message":  "All four browser scenarios passed, and I refreshed the screenshots. I’ll check the final test and Docker results, then update the plan audit and commit the remaining changes."
+    },
+    {
+        "role":  "assistant",
+        "message":  "All 39 backend tests passed with PostgreSQL enabled, and the fresh Docker deployment passed. I’ve updated the audit to distinguish those local results from the hosted CI and staging checks that remain unverified."
     }
 ]

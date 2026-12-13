@@ -9,11 +9,12 @@ The findings below record the original audit at 03baaa6. Use this update for the
 | 1 · Development history | Preserved the original commits. New failing tests, fixes and a shared showtime refactor are recorded separately, beginning at 98e3bec. The original assessment history gap remains. |
 | 2–3 · Price and cutoff | Fixed in 9db9d6c and 1d5d0bf. Booking now requires the displayed unit price. The database clock is checked after inventory lock waits. |
 | 4 · Browser retries | Fixed the two tested scenarios in 366d3b6. Recovery is scoped to one tab and account. The user must explicitly retry an uncertain result. |
-| 5 · Deployment limits | Still open. Validate client address handling at both proxy hops in staging. |
-| 6 · Contracts and accessibility | 74ee0b5 added structured API errors, associated labels, dialog names, keyboard containment and focus restoration. OpenAPI, full accessibility review and optimistic admin concurrency are outstanding. |
-| P0 evidence | Added direct booking insertion failure and event search boundary tests. See the [current test report](test-report.md). |
-
-Other remaining work includes modular frontend TypeScript, bounded server-side browsing, dedicated business logic boundaries, broader CI checks, backup restoration and production capacity validation.
+| 5 · Deployment limits | Configured trusted proxy handling and tested independent quotas for two simulated addresses. Verify both hops in staging. |
+| 6 · Contracts and accessibility | Added structured errors, OpenAPI at /api/openapi.json, and version checks for concurrent event edits. The browser tests cover dialog naming and keyboard focus. A full accessibility review remains open. |
+| P0 evidence | Added booking insertion failure and search boundary tests. See the [current test report](test-report.md). |
+| Frontend | Split the app into TypeScript feature modules. Search and pagination run on the server. Strict typing remains incomplete. |
+| Backend | Booking rules and use cases are independent of Nest and Prisma. Auth and event controllers still use Prisma directly. |
+| CI and deployment | Local lint, formatting, tests and fresh Docker deployment checks passed. Hosted CI, Trivy scans, backup restoration and production capacity remain unverified. |
 
 ## Original review
 

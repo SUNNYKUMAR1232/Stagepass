@@ -28,9 +28,13 @@ npm.cmd run api
 
 In a second terminal run `npm.cmd run dev` and open http://localhost:5173. Vite proxies /api/ to port 3000. Use localhost so the browser origin matches APP_ORIGIN. Run the build again after editing backend sources. The database integration tests skip when DATABASE_URL is unset.
 
-Register to browse events. A fresh database has no shows. Provision an administrator as described below and publish one in Admin Studio. Prices are displayed in dollars. The frontend loads all catalog and wallet pages and filters them locally.
+Register to browse events. A fresh database has no shows. Provision an administrator as described below and publish one in Admin Studio. Prices are displayed in dollars. Discovery, the wallet and Admin Studio request 12 rows per page. Discovery keeps filter settings in the URL.
 
 After building and migrating, run `npm.cmd run e2e -w frontend` with DATABASE_URL set to a local test database and Chrome installed. The test starts temporary servers, uses port 5189, creates two accounts and a show, and removes those test records. Set TEST_DEV=1 to exercise Vite development mode.
+
+## API reference
+
+GET /api/openapi.json serves the Swagger-generated OpenAPI document. Import it into an OpenAPI viewer to inspect endpoints, authorization, JSON inputs, query parameters and error responses. Run the API directly or use the Vite proxy.
 
 ## Authentication API
 
@@ -64,10 +68,10 @@ POST /api/events creates an event and its inventory together. Use a unique code,
 }
 ```
 
-- GET /api/events and GET /api/events/search accept q (name, venue or code), category, from (inclusive), to (exclusive), minPriceMinor and maxPriceMinor. Use from to exclude past events.
+- GET /api/events and GET /api/events/search accept q (name, venue or code), category, from (inclusive), to (exclusive), minPriceMinor and maxPriceMinor. Use upcoming=true to restrict results to upcoming events. GET /api/events/bounds returns the catalog maximum price.
 - Results contain items and nextCursor. Sort ascending with sort=date (default) or sort=price. Set limit from 1 to 100 (default 20). Repeat the same filters and sort with cursor set to nextCursor until it is null.
 - GET /api/events/:id returns event details including availableSeats and totalSeats.
-- PUT /api/events/:id accepts one or more metadata fields. The code and seat counts cannot be edited.
+- PUT /api/events/:id requires the current integer version from the event response and one or more metadata fields. A concurrent edit returns 409. Reload the event before editing again. The code and seat counts cannot be edited.
 - POST /api/events/:id/add-seats accepts `{"seats": 10}` and increments both seat counts before the start time.
 - DELETE /api/events/:id archives the event and returns 204. Its code stays reserved.
 
@@ -85,7 +89,7 @@ The browser keeps an unresolved booking's key, event and request body in session
 
 Both endpoints require a Bearer token.
 
-- GET /api/bookings/me returns the signed-in user's confirmed and cancelled bookings, newest first. Each item includes the original prices and current event details, including archived events. Pass limit (1–100, default 20) and use nextCursor as cursor to continue until nextCursor is null.
+- GET /api/bookings/me returns the signed-in user's confirmed and cancelled bookings, newest first. Pass status=CONFIRMED or status=CANCELLED to filter before pagination. The total field counts all your bookings. Each item includes the original prices and current event details, including archived events. Pass limit (1–100, default 20) and use nextCursor as cursor to continue until nextCursor is null.
 - POST /api/bookings/:id/cancel takes the booking ID and no body. The owner can cancel before the event starts, including when it has been archived. Success returns 200 with id, status and cancelledAt. Retries return the same receipt without restoring seats again.
 - A missing booking or one belonging to someone else returns 404. A first cancellation after the start time returns 409.
 
@@ -101,11 +105,13 @@ Catalog responses are shared across authenticated readers for up to two seconds 
 
 ### Verification
 
-After the local build and migration, run `npm.cmd test`, `npm.cmd run test:load` and `npm.cmd audit --omit=dev`. The load check starts an ephemeral loopback HTTP server with one temporary account, issues 100 parallel identical searches, competes for 10 seats with 100 independent requests, then retries one cancellation 20 times. It checks database counts, prints timing percentiles and removes the test records. These short local bursts do not establish production capacity.
+Run `npm.cmd run lint`, `npm.cmd run format:check` and `npm.cmd run test:ui` to verify source quality and filter behavior. After the local build and migration, run `npm.cmd test`, `npm.cmd run test:load` and `npm.cmd audit --omit=dev`. The load check starts an ephemeral loopback HTTP server with one temporary account, issues 100 parallel identical searches, competes for 10 seats with 100 independent requests, then retries one cancellation 20 times. It checks database counts, prints timing percentiles and removes the test records. These short local bursts do not establish production capacity.
 
 CI checks advisories at high severity or above. The workspace overrides two Prisma configuration dependencies, deepmerge-ts and effect. Revisit these pins on the next Prisma upgrade and verify client generation and migrations.
 
 ## My AI Usage
+
+Codex modularized the TypeScript UI, added cursor pagination, extracted the booking transaction boundary, documented HTTP inputs through OpenAPI, and implemented event version checks and local CI checks.
 
 The [plan audit](reports/plan-audit.md) separates original findings from verified fixes. Codex wrote regression tests and implemented price reconfirmation, showtime checks, browser retry recovery, structured errors and dialog keyboard navigation. The conversation export covers user and assistant messages available at export time.
 
