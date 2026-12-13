@@ -27,6 +27,25 @@ test('auth throttling rejects excess requests without blocking probes', async ()
   expect((await app.inject('/health/live')).statusCode).toBe(200)
 })
 
+test('the release proxy keeps distinct clients in separate rate-limit buckets', async () => {
+  const previous = process.env.TRUSTED_PROXY
+  process.env.TRUSTED_PROXY = 'web-hop'
+  let proxy
+  try {
+    proxy = await createApp()
+    await proxy.init()
+    const send = ip => proxy.inject({ method: 'POST', url: '/api/auth/login',
+      headers: { 'x-forwarded-for': ip }, payload: {} })
+    for (let i = 0; i < 30; i++) await send('192.0.2.1')
+    expect((await send('192.0.2.1')).statusCode).toBe(429)
+    expect((await send('192.0.2.2')).statusCode).toBe(403)
+  } finally {
+    if (previous === undefined) delete process.env.TRUSTED_PROXY
+    else process.env.TRUSTED_PROXY = previous
+    await proxy?.close()
+  }
+})
+
 test('catalog coalesces reads, expires entries and retries failed loads', async () => {
   const { CatalogCache } = require('../dist/operations')
   const cache = new CatalogCache()

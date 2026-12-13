@@ -55,7 +55,10 @@ const { createAccount } = require('../dist/accounts')
     const path = '/' + response.json().id
     expect((await call('POST', '', admin, form)).statusCode).toBe(409)
     expect((await call('PUT', path, admin, { totalSeats: 1 })).statusCode).toBe(400)
-    expect((await call('PUT', path, admin, { name: 'Jazz Live' })).json().name).toBe('Jazz Live')
+    const edits = await Promise.all(['Jazz Live', 'Late Show'].map(name =>
+      call('PUT', path, admin, { name, version: response.json().version })))
+    expect(edits.map(r => r.statusCode).sort()).toEqual([200,409])
+    expect(edits.find(r => r.statusCode === 200).json().version).toBe(2)
     const add = seats => call('POST', path + '/add-seats', admin, { seats })
     const lookup = jest.spyOn(db.event, 'findFirst')
     expect((await call('GET', path, user)).json().availableSeats).toBe(10)
