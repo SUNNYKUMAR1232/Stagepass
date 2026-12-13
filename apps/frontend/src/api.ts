@@ -2,7 +2,8 @@ import { QueryClient } from '@tanstack/react-query'
 
 export const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 let accessToken: string | undefined
-let refreshing: Promise<void> | null
+type Profile = { id: string; name: string; email: string; role: string }
+let refreshing: Promise<Profile | undefined> | null
 
 async function request(path: string, method: string, body?: unknown, headers?: Record<string, string>) {
   const response = await fetch('/api/' + path, {
@@ -31,6 +32,7 @@ function refresh(userId?: string) {
   refreshing ??= request('auth/refresh', 'POST', undefined, userId ? { 'X-Stagepass-User': userId } : {})
     .then((data) => {
       accessToken = data.accessToken
+      return data.user
     })
     .finally(() => {
       refreshing = null
@@ -77,25 +79,25 @@ export function requestError(value: unknown) {
       : undefined
   return { status, message: error.message, details }
 }
-async function profile(): Promise<{ id: string; name: string; email: string; role: string }> {
-  const user = await api('auth/me')
+async function profile(included?: Profile): Promise<Profile> {
+  const user = included ?? (await api('auth/me'))
   return { ...user, role: user.role.toLowerCase() }
 }
 
 export async function restore() {
   try {
-    await refresh()
+    return profile(await refresh())
   } catch (error) {
     if (requestError(error).status === 401) return null
     throw error
   }
-  return profile()
 }
 
 export async function signIn(email: string, password: string, name?: string) {
   if (name !== undefined) await request('auth/register', 'POST', { email, password, name })
-  accessToken = (await request('auth/login', 'POST', { email, password })).accessToken
-  client.setQueryData(['session'], await profile())
+  const data = await request('auth/login', 'POST', { email, password })
+  accessToken = data.accessToken
+  client.setQueryData(['session'], await profile(data.user))
 }
 
 function endSession() {

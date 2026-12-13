@@ -82,20 +82,20 @@ export class AuthController {
     return this.sessions.register(body)
   }
 
-  private issue(reply: FastifyReply, value: string, session: { id: string; userId: string }) {
+  private issue(reply: FastifyReply, value: string, sessionId: string, user: Profile) {
     const accessToken = jwt.sign(
-      { sid: session.id },
+      { sid: sessionId },
       {
         secret: secret(),
         issuer,
-        subject: session.userId,
+        subject: user.id,
         expiresIn: '10m',
         algorithm: 'HS256'
       }
     )
     reply.header('Cache-Control', 'no-store')
     reply.setCookie(cookie, value, { ...options, maxAge: lifetime })
-    return { accessToken }
+    return { accessToken, user: { id: user.id, name: user.name, email: user.email, role: user.role } }
   }
 
   @Post('login')
@@ -115,7 +115,7 @@ export class AuthController {
     secret()
     const value = token()
     const session = await this.sessions.start(user.id, value)
-    return this.issue(reply, value, session)
+    return this.issue(reply, value, session.id, user)
   }
 
   @Post('refresh')
@@ -130,7 +130,7 @@ export class AuthController {
     const value = token()
     const session = await this.sessions.rotate(old, value, account as string | undefined)
     if (!session) throw new UnauthorizedException()
-    return this.issue(reply, value, session)
+    return this.issue(reply, value, session.sessionId, session)
   }
 
   @Post('logout')

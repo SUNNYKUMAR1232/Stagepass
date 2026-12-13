@@ -59,6 +59,7 @@ integration('authentication', () => {
     const login = await post('login', credentials)
     expect(login.statusCode).toBe(200)
     const token = login.json().accessToken
+    expect(login.json().user).toEqual({ id: registration.json().id, name: 'Test', email, role: 'USER' })
     expect((await get('me', token + 'bad')).statusCode).toBe(401)
     expect((await get('me', token)).json().email).toBe(email)
     expect((await get('admin', token)).statusCode).toBe(403)
@@ -75,6 +76,7 @@ integration('authentication', () => {
     const results = await Promise.all([1, 2].map(() => post('refresh', {}, { cookie, 'x-stagepass-user': owner })))
     expect(results.map(r => r.statusCode).sort()).toEqual([200, 401])
     const next = results.find(r => r.statusCode === 200)
+    expect(next.json().user).toEqual({ id: owner, name: 'Test', email, role: 'ADMIN' })
     const headers = { cookie: next.headers['set-cookie'].split(';')[0] }
     expect((await post('logout', {}, headers)).statusCode).toBe(204)
     expect((await get('me', next.json().accessToken)).statusCode).toBe(401)
