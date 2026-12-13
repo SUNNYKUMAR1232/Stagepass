@@ -1,7 +1,40 @@
 ﻿import React, { useState } from 'react'
-import { Download, Printer } from 'lucide-react'
+import { Download, Printer, QrCode } from 'lucide-react'
+import { encode } from 'uqr'
 import { type Pass, formatEventDate, formatPrice } from '../../domain'
 import './ticket.css'
+
+function ticketQr(booking: Pass, target = 600) {
+  const event = booking.eventSnapshot
+  const details = [
+    'STAGEPASS',
+    'Event: ' + event.name.replace(/\s+/g, ' '),
+    'When: ' +
+      new Date(event.dateTime).toLocaleString('en-US', {
+        dateStyle: 'full',
+        timeStyle: 'long'
+      }),
+    'Venue: ' + event.venue.replace(/\s+/g, ' '),
+    'Admit: ' + booking.tickets,
+    'Total: ' + formatPrice(booking.totalPrice),
+    'Event code: ' + event.eventCode,
+    'Booking ID: ' + booking.id
+  ].join('\n')
+  const { size, data } = encode(details, { border: 4, ecc: 'M' })
+  const canvas = document.createElement('canvas')
+  const unit = Math.max(2, Math.floor(target / size))
+  canvas.width = canvas.height = unit * size
+  const ctx = canvas.getContext('2d')!
+  ctx.fillStyle = 'white'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.fillStyle = 'black'
+  data.forEach((row, y) =>
+    row.forEach((dark, x) => {
+      if (dark) ctx.fillRect(x * unit, y * unit, unit, unit)
+    })
+  )
+  return canvas
+}
 
 function drawTicket(booking: Pass) {
   const event = booking.eventSnapshot
@@ -43,7 +76,7 @@ function drawTicket(booking: Pass) {
   const venue = wrap(event.venue, 23)
   const when = 152 + title.length * (size + 6)
   const tear = when + 124 + venue.length * 30
-  const height = tear + 132
+  const height = tear + 256
   canvas.width = 2400
   canvas.height = height * 3
   ctx.scale(3, 3)
@@ -55,7 +88,7 @@ function drawTicket(booking: Pass) {
   ctx.fillStyle = ink
   ctx.fillRect(0, 0, 800, 96)
   ctx.fillStyle = lime
-  ctx.fillRect(0, tear, 800, 132)
+  ctx.fillRect(0, tear, 800, height - tear)
   function text(value: string, x: number, y: number, px: number, color = ink, width = 720) {
     ctx!.font = font(px)
     ctx!.fillStyle = color
@@ -82,17 +115,27 @@ function drawTicket(booking: Pass) {
   ctx.moveTo(0, tear)
   ctx.lineTo(800, tear)
   ctx.stroke()
-  text('BOOKING ID', 40, tear + 34, 14)
-  text(booking.id, 40, tear + 62, 21, ink, 526)
-  text('EVENT  /  ' + event.eventCode, 40, tear + 99, 16, ink, 526)
-  text('ADMIT', 600, tear + 34, 14)
-  text(String(booking.tickets), 600, tear + 73, 40, ink, 158)
-  text(formatPrice(booking.totalPrice) + ' TOTAL', 600, tear + 102, 16, ink, 158)
+  text('ADMIT', 40, tear + 46, 14)
+  text(String(booking.tickets), 40, tear + 91, 40, ink, 155)
+  text('TOTAL', 230, tear + 46, 14)
+  text(formatPrice(booking.totalPrice), 230, tear + 91, 40, ink, 286)
+  text('BOOKING ID', 40, tear + 138, 14)
+  text(booking.id, 40, tear + 169, 21, ink, 480)
+  text('EVENT  /  ' + event.eventCode, 40, tear + 211, 16, ink, 480)
+  text('SCAN FOR DETAILS', 585, tear + 237, 14)
+  const qr = ticketQr(booking)
+  ctx.resetTransform()
+  ctx.drawImage(qr, 1980 - Math.floor(qr.width / 2), 3 * (tear + 115) - Math.floor(qr.height / 2))
   return canvas
 }
 
 export function TicketActions({ booking }: { booking: Pass }) {
   const [failed, setFailed] = useState(false)
+  const [showCode, setShowCode] = useState(false)
+  const qr = React.useMemo(
+    () => (showCode && booking.status === 'confirmed' ? ticketQr(booking, 240).toDataURL() : null),
+    [showCode, booking]
+  )
   if (booking.status !== 'confirmed') return null
 
   function exportTicket(print: boolean) {
@@ -130,6 +173,24 @@ export function TicketActions({ booking }: { booking: Pass }) {
       <button type="button" className="ticket-action" onClick={() => exportTicket(true)}>
         <Printer size={16} aria-hidden="true" /> Print ticket
       </button>
+      <button
+        type="button"
+        className="ticket-action"
+        aria-expanded={showCode}
+        onClick={() => setShowCode(!showCode)}
+      >
+        <QrCode size={16} aria-hidden="true" /> {showCode ? 'Hide QR' : 'Show QR'}
+      </button>
+      {qr && (
+        <figure className="w-full text-center">
+          <img
+            className="mx-auto max-w-full [image-rendering:pixelated]"
+            src={qr}
+            alt="Ticket details QR code"
+          />
+          <figcaption>Scan for event and booking details</figcaption>
+        </figure>
+      )}
       {failed && <p role="alert">Couldn’t prepare your ticket. Please try again.</p>}
     </div>
   )

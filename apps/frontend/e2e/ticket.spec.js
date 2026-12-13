@@ -46,6 +46,37 @@ test('downloads and prints only the selected confirmed ticket', async ({ page })
     const data = await readFile(await file.path())
     await test.info().attach('ticket', { body: data, contentType: 'image/png' })
     expect(data.readUInt32BE(16)).toBe(2400)
+    await page.getByRole('button', { name: 'Show QR' }).click()
+    const code = page.getByAltText('Ticket details QR code')
+    await expect(code).toBeVisible()
+    const scanner = await page.context().newPage()
+    await scanner.addScriptTag({ path: require.resolve('jsqr') })
+    for (const png of [await code.screenshot({ path: test.info().outputPath('wallet.png') }), data]) {
+      const details = await scanner.evaluate(async (base64) => {
+        const img = new Image()
+        img.src = 'data:image/png;base64,' + base64
+        await img.decode()
+        const canvas = document.createElement('canvas')
+        canvas.width = img.width
+        canvas.height = img.height
+        const ctx = canvas.getContext('2d')
+        ctx.drawImage(img, 0, 0)
+        return window.jsQR(ctx.getImageData(0, 0, img.width, img.height).data, img.width, img.height)?.data
+      }, png.toString('base64'))
+      for (const field of [
+        booking.event.name,
+        booking.event.venue,
+        booking.event.eventCode,
+        booking.id,
+        '2035',
+        'Admit: 2',
+        '$85'
+      ]) {
+        expect(details).toContain(field)
+      }
+      expect(details).not.toContain(user.email)
+    }
+    await scanner.close()
     await page.evaluate(() => {
       window.print = () => {
         const ticket = document.querySelector('body > canvas.ticket-print')
