@@ -13,6 +13,7 @@ import { BookingService } from './booking/use-cases'
 import { PrismaTransactions } from './booking/prisma-transactions'
 import { AuthController, AccessGuard, AdminGuard } from './auth'
 import cookie from '@fastify/cookie'
+import compress from '@fastify/compress'
 import rateLimit from '@fastify/rate-limit'
 import { randomUUID } from 'node:crypto'
 import { exposeContract } from './openapi'
@@ -74,6 +75,11 @@ export async function createApp({ serveWeb = false } = {}) {
   })
   const server = adapter.getInstance()
   server.register(cookie)
+  server.register(compress, {
+    global: true,
+    threshold: 1024,
+    encodings: ['br', 'gzip', 'deflate']
+  })
   server.register(rateLimit, {
     timeWindow: '1 minute',
     keyGenerator: (req) => bucket(req) + ':' + req.ip,
