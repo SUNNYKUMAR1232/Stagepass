@@ -47,7 +47,7 @@ export class BookingQueries {
   constructor(private db: Database) {}
 
   async summary() {
-    const [totals, inventory] = await this.db.$transaction(
+    const [totals, inventory, daily, topEvents] = await this.db.$transaction(
       [
         this.db.booking.aggregate({
           where: { status: 'CONFIRMED' },
@@ -58,12 +58,41 @@ export class BookingQueries {
           where: { event: { deletedAt: null } },
           _count: true,
           _sum: { availableSeats: true }
-        })
+        }),
+        this.db.$queryRaw<
+          { day: string; grossMinor: string; bookings: number; tickets: number; cancelled: number }[]
+        >`
+          WITH days AS (
+            SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date - n AS day
+            FROM generate_series(0, 29) AS n
+          ), amounts AS (
+            SELECT (booked_at AT TIME ZONE 'UTC')::date AS day,
+              SUM(total_price_minor) FILTER (WHERE status = 'CONFIRMED') AS gross,
+              COUNT(*) FILTER (WHERE status = 'CONFIRMED') AS bookings,
+              SUM(ticket_count) FILTER (WHERE status = 'CONFIRMED') AS tickets,
+              COUNT(*) FILTER (WHERE status = 'CANCELLED') AS cancelled
+            FROM bookings
+            WHERE booked_at >= (SELECT MIN(day)::timestamp AT TIME ZONE 'UTC' FROM days)
+            GROUP BY 1
+          )
+          SELECT to_char(day, 'YYYY-MM-DD') AS day, COALESCE(gross, 0)::text AS "grossMinor",
+            COALESCE(bookings, 0)::int AS bookings, COALESCE(tickets, 0)::float8 AS tickets,
+            COALESCE(cancelled, 0)::int AS cancelled
+          FROM days LEFT JOIN amounts USING (day) ORDER BY day
+        `,
+        this.db.$queryRaw<{ name: string; code: string; grossMinor: string }[]>`
+          SELECT e.name, e.event_code AS code, SUM(b.total_price_minor)::text AS "grossMinor"
+          FROM bookings b JOIN events e ON b.event_id = e.id
+          WHERE b.status = 'CONFIRMED'
+          GROUP BY e.id ORDER BY SUM(b.total_price_minor) DESC, e.id LIMIT 5
+        `
       ],
       { isolationLevel: 'RepeatableRead' }
     )
     return {
       confirmedBookings: totals._count,
+      daily,
+      topEvents,
       grossMinor: String(totals._sum.totalPriceMinor ?? 0),
       totalEvents: inventory._count,
       availableSeats: inventory._sum.availableSeats ?? 0

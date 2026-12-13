@@ -61,7 +61,10 @@ class AppModule {}
 
 export async function createApp({ serveWeb = false } = {}) {
   const adapter = new FastifyAdapter({
-    bodyLimit: 32768,
+    // The event image is compressed in the browser, but base64 adds overhead.
+    // Keep the transport ceiling above the client/schema caps so valid uploads
+    // are not rejected before validation runs.
+    bodyLimit: 2_000_000,
     requestTimeout: 15000,
     genReqId: () => randomUUID(),
     trustProxy:

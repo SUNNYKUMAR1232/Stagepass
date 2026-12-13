@@ -37,6 +37,8 @@ function useStagepass() {
     availableSeats: number
     grossMinor: string
     confirmedBookings: number
+    daily: { day: string; grossMinor: string; bookings: number; tickets: number; cancelled: number }[]
+    topEvents: { name: string; code: string; grossMinor: string }[]
   }>(query('summary', () => api('bookings/summary'), currentUser?.role === 'admin'))
   const events = catalog.items
   const bookings = wallet.items
@@ -101,7 +103,8 @@ function useStagepass() {
       venue,
       category,
       startsAt: new Date(form.dateTime).toISOString(),
-      ticketPriceMinor: Math.round(Number(form.ticketPrice) * 100)
+      ticketPriceMinor: Math.round(Number(form.ticketPrice) * 100),
+      imageUrl: form.imageUrl || undefined
     }
     return id
       ? run(() => api('events/' + id, 'PUT', { ...data, version }), 'Event updated')
@@ -179,7 +182,12 @@ function useStagepass() {
     pages,
     summary: summary.data,
     loading: session.isLoading,
-    failure: session.error || catalog.error || wallet.error || pages.inventory.error || summary.error,
+    failure:
+      session.error ||
+      (!catalog.isFetchNextPageError && catalog.error) ||
+      wallet.error ||
+      pages.inventory.error ||
+      summary.error,
     toasts,
     pushToast,
     dismissToast

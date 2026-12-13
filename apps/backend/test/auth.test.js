@@ -67,7 +67,16 @@ integration('authentication', () => {
     expect((await summary()).statusCode).toBe(403)
     await db.user.update({ where: { email }, data: { role: 'ADMIN' } })
     expect((await get('admin', token)).statusCode).toBe(200)
-    expect((await summary()).json()).toMatchObject({ confirmedBookings: expect.any(Number), grossMinor: expect.any(String) })
+    const report = (await summary()).json()
+    expect(report).toMatchObject({ confirmedBookings: expect.any(Number), grossMinor: expect.any(String) })
+    expect(report.daily).toHaveLength(30)
+    expect(report.daily[0]).toMatchObject({
+      day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      grossMinor: expect.stringMatching(/^\d+$/),
+      bookings: expect.any(Number), tickets: expect.any(Number), cancelled: expect.any(Number)
+    })
+    expect(report.daily[0].day < report.daily[29].day).toBe(true)
+    expect(report.topEvents.length).toBeLessThanOrEqual(5)
     const cookie = login.headers['set-cookie'].split(';')[0]
     expect(login.cookies[0]).toMatchObject({ httpOnly: true, secure: true })
     expect((await post('refresh', {}, { cookie, origin: 'https://other.example' })).statusCode).toBe(403)

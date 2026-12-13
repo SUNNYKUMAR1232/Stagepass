@@ -99,6 +99,17 @@ const success: Record<string, SchemaObject> = {
   }),
   'GET /api/bookings/summary': object({
     confirmedBookings: price,
+    daily: {
+      type: 'array',
+      items: object({
+        day: { type: 'string', format: 'date' },
+        grossMinor: money,
+        tickets: { type: 'integer', minimum: 0 },
+        bookings: price,
+        cancelled: price
+      })
+    },
+    topEvents: { type: 'array', items: object({ name: text, code: text, grossMinor: money }) },
     grossMinor: money,
     totalEvents: price,
     availableSeats: { type: 'integer', minimum: 0 }

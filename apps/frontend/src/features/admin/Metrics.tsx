@@ -1,58 +1,62 @@
-import React, { useState, useEffect } from 'react'
+import React, { useLayoutEffect, useRef } from 'react'
 import { useGsap } from '../../motion'
-import { Card, CardContent } from '../../ui'
 
 export function KpiCard({
   label,
-  value = null,
   numericValue,
   prefix = '',
   icon: Icon
 }: {
   label: string
-  value?: React.ReactNode
   numericValue?: number
   prefix?: string
   icon: React.ElementType
 }) {
   const { gsap } = useGsap()
-  const [displayNum, setDisplayNum] = useState(numericValue ?? 0)
-
-  useEffect(() => {
-    if (typeof numericValue !== 'number') return
+  const number = useRef<HTMLSpanElement>(null)
+  const last = useRef(0)
+  const format = (value: number) =>
+    prefix +
+    value.toLocaleString('en-US', {
+      minimumFractionDigits: prefix ? 2 : 0,
+      maximumFractionDigits: prefix ? 2 : 0
+    })
+  useLayoutEffect(() => {
+    const node = number.current
+    if (!node || numericValue === undefined) return
+    const counter = { value: last.current }
+    last.current = numericValue
     if (!gsap) {
-      setDisplayNum(numericValue)
+      node.textContent = format(numericValue)
       return
     }
-    const obj = { val: 0 }
-    const tween = gsap.to(obj, {
-      val: numericValue,
-      duration: 0.9,
-      ease: 'power2.out',
-      onUpdate: () => setDisplayNum(Math.round(obj.val * 100) / 100)
+    const tween = gsap.to(counter, {
+      value: numericValue,
+      duration: 0.65,
+      ease: 'power3.out',
+      onUpdate: () => {
+        node.textContent = format(counter.value)
+      }
     })
     return () => {
       tween.kill()
     }
-  }, [numericValue, gsap])
-
-  const renderedValue = typeof numericValue === 'number' ? `${prefix}${displayNum.toLocaleString()}` : value
-
+  }, [gsap, numericValue, prefix])
+  const value = numericValue === undefined ? '—' : format(numericValue)
   return (
-    <Card>
-      <CardContent className="p-5 flex items-center justify-between">
-        <div>
-          <p className="text-xs font-mono uppercase tracking-wider text-zinc-500">{label}</p>
-          <p className="text-2xl font-bold font-mono tabular-nums mt-1">{renderedValue}</p>
-        </div>
-        <div className="p-2.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
-          <Icon className="h-4 w-4" />
-        </div>
-      </CardContent>
-    </Card>
+    <div className="studio-stat">
+      <div className="flex items-center justify-between gap-1 text-xs sm:text-sm font-medium">
+        {label}
+        <Icon size={17} aria-hidden="true" className="shrink-0" />
+      </div>
+      <span
+        ref={number}
+        aria-hidden="true"
+        className="block mt-4 text-xl sm:text-3xl font-bold tracking-tight tabular-nums wrap-anywhere"
+      >
+        {value}
+      </span>
+      <span className="sr-only">{value}</span>
+    </div>
   )
 }
-
-// ============================================================================
-// MODALS (Booking with Seat-Cluster Dots, Auth, Admin CRUD, Add Seats)
-// ============================================================================

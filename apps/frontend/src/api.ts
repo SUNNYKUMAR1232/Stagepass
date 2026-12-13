@@ -146,6 +146,7 @@ export type EventRow = {
   availableSeats: number
   totalSeats: number
   ticketPriceMinor: number
+  imageUrl?: string | null
   featured: boolean
   version: number
 }

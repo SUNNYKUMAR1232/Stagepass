@@ -16,8 +16,7 @@ export function Button({
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: string; size?: string }) {
   const variants: Record<string, string> = {
-    primary:
-      'bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-950 dark:hover:bg-zinc-200 shadow-sm',
+    primary: 'bg-[#d8ff3e] text-[#0b0d0c] hover:bg-[#c8ef2c] shadow-[0_8px_24px_rgba(216,255,62,0.18)]',
     secondary:
       'bg-zinc-100 text-zinc-900 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700',
     outline:
@@ -83,7 +82,7 @@ export function Card({ className = '', children, ...props }: React.HTMLAttribute
   return (
     <div
       className={cn(
-        'rounded-xl border border-zinc-200 bg-white text-zinc-950 shadow-sm dark:border-zinc-800/90 dark:bg-[#121216] dark:text-zinc-50',
+        'rounded-2xl border border-zinc-200/80 bg-white/90 text-zinc-950 shadow-[0_16px_50px_rgba(15,23,42,0.06)] dark:border-white/10 dark:bg-[#121615] dark:text-zinc-50 dark:shadow-none',
         className
       )}
       {...props}
@@ -358,17 +357,22 @@ export function ToastViewport() {
 export function AppShell({
   theme,
   header,
+  footer,
   children
-}: React.HTMLAttributes<HTMLDivElement> & { theme: string; header: React.ReactNode }) {
+}: React.HTMLAttributes<HTMLDivElement> & {
+  theme: string
+  header: React.ReactNode
+  footer: React.ReactNode
+}) {
   return (
     <div className={theme === 'dark' ? 'dark' : ''}>
-      <div className="min-h-screen bg-[#FAFAFA] text-zinc-950 dark:bg-[#09090B] dark:text-zinc-50 transition-colors duration-200 flex flex-col">
-        <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-white/85 backdrop-blur-md dark:border-zinc-800/80 dark:bg-[#09090B]/85">
+      <div className="min-h-screen bg-[#f4f4ef] text-zinc-950 dark:bg-[#090d0c] dark:text-zinc-50 transition-colors duration-200 flex flex-col">
+        <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-[#f4f4ef]/90 backdrop-blur-md dark:border-white/10 dark:bg-[#090d0c]/90">
           {header}
         </header>
         <main className="flex-1 py-6 sm:py-8">{children}</main>
-        <footer className="border-t border-zinc-200 dark:border-zinc-800/80 py-6 text-center text-xs text-zinc-500 font-mono">
-          STAGEPASS &bull; Live events and digital passes
+        <footer className="mt-6 border-t border-zinc-300/70 dark:border-white/10 bg-black/[.025] dark:bg-white/[.025]">
+          {footer}
         </footer>
         <ToastViewport />
       </div>

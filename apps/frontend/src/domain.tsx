@@ -4,6 +4,7 @@ export type Pass = ReturnType<typeof bookingView>
 export type ShowForm = Pick<Show, 'name' | 'eventCode' | 'category' | 'dateTime' | 'venue'> & {
   ticketPrice: number | string
   seatsAvailable: number | string
+  imageUrl?: string
 }
 type Validation = { valid: true; error: null } | { valid: false; error: string }
 export const CATEGORY_META: Record<

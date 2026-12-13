@@ -1,6 +1,11 @@
 import { BadRequestException } from '@nestjs/common'
 import { z } from 'zod'
 const text = z.string().trim().min(1).max(200)
+const imageUrl = z
+  .string()
+  .max(600_000)
+  .refine((value) => value.startsWith('data:image/'), 'Invalid image')
+  .optional()
 export const integer = z.int32().nonnegative()
 export const date = z.iso
   .datetime({ offset: true })
@@ -10,6 +15,7 @@ const fields = z.strictObject({
   name: text,
   venue: text,
   category: text.toLowerCase(),
+  imageUrl,
   startsAt: date.refine((d) => d.getTime() > Date.now()),
   ticketPriceMinor: integer,
   featured: z.boolean().optional()
