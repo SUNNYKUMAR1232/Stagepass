@@ -30,7 +30,8 @@ USER 1000:1000
 EXPOSE 3000
 CMD ["node", "apps/backend/dist/main.js"]
 
-FROM caddy:2-alpine AS web
+ARG CADDY_IMAGE=ghcr.io/sunnykumar1232/stagepass-caddy:latest
+FROM ${CADDY_IMAGE} AS web
 RUN apk upgrade --no-cache
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /srv/apps/frontend/dist /srv/public
