@@ -188,12 +188,13 @@ const { createAccount } = require('../dist/accounts')
     ['booking', 'create'],
     ['bookingKey', 'update']
   ])('failure in %s.%s rolls back booking, allocation and key', async (model, operation) => {
-    const { BookingService } = require('../dist/bookings')
+    const { BookingService } = require('../dist/booking/use-cases')
+    const { PrismaTransactions } = require('../dist/booking/prisma-transactions')
     const failing = db.$extends({
       query: { [model]: { async [operation]() { throw new Error('write failed') } } }
     })
     const key = randomUUID()
-    await expect(new BookingService(failing).book({
+    await expect(new BookingService(new PrismaTransactions(failing)).book({
       userId: user.id, eventId, key, ticketCount: 3, expectedUnitPriceMinor: 49950
     })).rejects.toThrow('write failed')
     expect(await remaining()).toBe(10)

@@ -2,10 +2,11 @@ import {
   BadRequestException, Body, ConflictException, Controller, Headers, Injectable,
   Get, HttpCode, NotFoundException, Param, ParseUUIDPipe, Post, Query, Req, UseGuards
 } from '@nestjs/common'
-import { Prisma } from '@prisma/client'
+import { BookingService } from './booking/use-cases'
+import { BookingError } from './booking/domain'
 import { z } from 'zod'
 import { AccessGuard, AdminGuard } from './auth'
-import { checkShowtime, Database } from './database'
+import { Database } from './database'
 
 const request = z.object({
   key: z.string().regex(/^[!-~]{1,128}$/),
@@ -27,10 +28,9 @@ function decodeCursor(value: string) {
   }
 }
 
-type Command = { userId: string, eventId: string, key: string } & z.infer<typeof request>['body']
 
 @Injectable()
-export class BookingService {
+export class BookingQueries {
   constructor(private db: Database) {}
 
   async summary() {
@@ -77,95 +77,32 @@ export class BookingService {
     return { items, nextCursor, total }
   }
 
-  cancel(userId: string, id: string) {
-    return this.db.$transaction(async tx => {
-      // Keep the event's start time stable even when the event has been archived.
-      const [event] = await tx.$queryRaw<{ id: string, starts_at: Date }[]>`
-        SELECT e.id, e.starts_at FROM events e JOIN bookings b ON b.event_id = e.id
-        WHERE b.id = ${id}::uuid AND b.user_id = ${userId}::uuid FOR SHARE OF e`
-      if (!event) throw new NotFoundException('Booking not found')
-
-      const [booking] = await tx.$queryRaw<{ ticket_count: number, cancelled_at: Date | null }[]>`
-        SELECT ticket_count, cancelled_at FROM bookings
-        WHERE id = ${id}::uuid AND user_id = ${userId}::uuid FOR UPDATE`
-      if (!booking) throw new NotFoundException('Booking not found')
-      if (booking.cancelled_at) return { id, status: 'CANCELLED', cancelledAt: booking.cancelled_at }
-
-      await tx.eventInventory.update({
-        where: { eventId: event.id },
-        data: { availableSeats: { increment: booking.ticket_count } }
-      })
-      const cancelledAt = await checkShowtime(tx, event.starts_at)
-      return tx.booking.update({
-        where: { id, userId, status: 'CONFIRMED' },
-        data: { status: 'CANCELLED', cancelledAt },
-        select: { id: true, status: true, cancelledAt: true }
-      })
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted })
-  }
-
-  book(command: Command) {
-    const { userId, eventId, key, ticketCount, expectedUnitPriceMinor } = command
-    const where = { userId_key: { userId, key } }
-    return this.db.$transaction(async tx => {
-      // A conflicting insert waits until the first transaction commits or rolls back.
-      const claim = await tx.bookingKey.createMany({ data: [{ userId, eventId, key, ticketCount }], skipDuplicates: true })
-      if (!claim.count) {
-        const prior = await tx.bookingKey.findUniqueOrThrow({ where })
-        const receipt = prior.response as Prisma.JsonObject | null
-        if (prior.eventId !== eventId || prior.ticketCount !== ticketCount ||
-            receipt?.unitPriceMinor !== expectedUnitPriceMinor)
-          throw new ConflictException('Idempotency key already used for a different booking')
-        return prior.response
-      }
-
-      const [event] = await tx.$queryRaw<{ price: number, starts_at: Date }[]>`
-        SELECT ticket_price_minor AS price, starts_at FROM events
-        WHERE id = ${eventId}::uuid AND deleted_at IS NULL FOR SHARE`
-      if (!event) throw new NotFoundException('Event not found')
-      if (event.price !== expectedUnitPriceMinor) throw new ConflictException({
-        code: 'PRICE_CHANGED', unitPriceMinor: event.price,
-        message: 'The ticket price changed. Review the updated total and confirm again.'
-      })
-
-      const allocated = await tx.$executeRaw`
-        UPDATE event_inventory SET available_seats = available_seats - ${ticketCount}::int
-        WHERE event_id = ${eventId}::uuid AND available_seats >= ${ticketCount}`
-      const bookedAt = await checkShowtime(tx, event.starts_at)
-      if (!allocated) throw new ConflictException({ code: 'INSUFFICIENT_SEATS', message: 'Insufficient seats' })
-
-      const booking = await tx.booking.create({ data: {
-        userId, eventId, ticketCount, unitPriceMinor: event.price, bookedAt,
-        totalPriceMinor: BigInt(event.price) * BigInt(ticketCount)
-      } })
-      const response = {
-        ...booking, bookedAt: booking.bookedAt.toISOString(), cancelledAt: null,
-        totalPriceMinor: booking.totalPriceMinor.toString()
-      }
-      await tx.bookingKey.update({ where, data: { response } })
-      return response
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted })
-  }
+}
+function mapBookingError(error: unknown): never {
+  if (!(error instanceof BookingError)) throw error
+  if (error.code === 'NOT_FOUND') throw new NotFoundException(error.message)
+  if (error.code === 'INVALID_REQUEST') throw new BadRequestException(error.message)
+  throw new ConflictException({ code: error.code, message: error.message, unitPriceMinor: error.unitPriceMinor })
 }
 
 @Controller('api')
 @UseGuards(AccessGuard)
 export class BookingsController {
-  constructor(private service: BookingService) {}
+  constructor(private service: BookingService, private queries: BookingQueries) {}
 
   @Get('bookings/summary')
   @UseGuards(AdminGuard)
-  summary() { return this.service.summary() }
+  summary() { return this.queries.summary() }
 
   @Get('bookings/me')
   history(@Req() req: { user: { id: string } }, @Query() query: unknown) {
-    return this.service.history(req.user.id, query)
+    return this.queries.history(req.user.id, query)
   }
 
   @Post('bookings/:id/cancel')
   @HttpCode(200)
   cancel(@Req() req: { user: { id: string } }, @Param('id', ParseUUIDPipe) id: string) {
-    return this.service.cancel(req.user.id, id.toLowerCase())
+    return this.service.cancel(req.user.id, id.toLowerCase()).catch(mapBookingError)
   }
 
   @Post('events/:id/book')
@@ -175,6 +112,6 @@ export class BookingsController {
     if (!parsed.success) throw new BadRequestException('Provide an Idempotency-Key, positive ticketCount and nonnegative expectedUnitPriceMinor in whole minor units')
     return this.service.book({
       userId: req.user.id, eventId: id.toLowerCase(), key, ...parsed.data.body
-    })
+    }).catch(mapBookingError)
   }
 }

@@ -55,7 +55,7 @@ export class Telemetry {
       const body = payload as { code?: string, message?: string, unitPriceMinor?: number }
       const priceChanged = body.code === 'PRICE_CHANGED'
       return { error: {
-        code: priceChanged || body.code === 'INSUFFICIENT_SEATS' ? body.code : codes[status] ?? 'REQUEST_FAILED',
+        code: priceChanged || body.code === 'INSUFFICIENT_SEATS' || body.code === 'EVENT_STARTED' || body.code === 'KEY_REUSED' ? body.code : codes[status] ?? 'REQUEST_FAILED',
         message: status >= 500 ? 'Service unavailable' : body.message ?? 'Request failed',
         requestId: req.id,
         ...(priceChanged ? { unitPriceMinor: body.unitPriceMinor } : {})

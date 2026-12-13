@@ -4,7 +4,9 @@ import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify'
 import { Database } from './database'
 import { EventsController } from './events'
-import { BookingsController, BookingService } from './bookings'
+import { BookingsController, BookingQueries } from './bookings'
+import { BookingService } from './booking/use-cases'
+import { PrismaTransactions } from './booking/prisma-transactions'
 import { AuthController, AccessGuard, AdminGuard } from './auth'
 import cookie from '@fastify/cookie'
 import rateLimit from '@fastify/rate-limit'
@@ -35,7 +37,8 @@ class HealthController {
 
 @Module({
   controllers: [HealthController, AuthController, EventsController, BookingsController, MetricsController],
-  providers: [Database, AccessGuard, AdminGuard, BookingService, CatalogCache, Telemetry]
+  providers: [Database, AccessGuard, AdminGuard, BookingQueries, CatalogCache, Telemetry,
+    { provide: BookingService, inject: [Database], useFactory: (db: Database) => new BookingService(new PrismaTransactions(db)) }]
 })
 class AppModule {}
 
