@@ -1,0 +1,40 @@
+﻿.ticket-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid currentColor;
+  border-radius: 0.8rem;
+  cursor: pointer;
+}
+.ticket-download {
+  color: white;
+  background: #5934ce;
+  border-color: #5934ce;
+}
+.ticket-action:hover {
+  box-shadow: 0 0 0 3px #8862ff40;
+}
+.ticket-print {
+  display: none;
+}
+@media print {
+  body:has(> .ticket-print) > :not(.ticket-print) {
+    display: none !important;
+  }
+  body:has(> .ticket-print) {
+    background: white !important;
+    min-height: 0;
+    margin: 0;
+  }
+  body > .ticket-print {
+    display: block;
+    width: 100%;
+    max-width: 180mm;
+    height: auto;
+    margin: 0 auto;
+    break-inside: avoid;
+  }
+}

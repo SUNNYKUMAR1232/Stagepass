@@ -1,28 +1,9 @@
-import React, { useEffect, useMemo, useRef } from 'react'
+import { TicketActions } from './TicketActions'
+import React, { useEffect, useRef } from 'react'
 import { Calendar, MapPin } from 'lucide-react'
 import { type Pass, CATEGORY_META, formatPrice, formatEventDate } from '../../domain'
 import { useGsap } from '../../motion'
 import { cn, Button, Badge, Card } from '../../ui'
-
-export function ProceduralBarcode({ seed }: { seed: string }) {
-  const bars = useMemo(() => {
-    const str = String(seed || 'STG')
-    const result = []
-    for (let i = 0; i < 28; i++) {
-      const code = str.charCodeAt(i % str.length) + i * 17
-      result.push({ x: i * 4, w: code % 3 === 0 ? 2.5 : 1.3 })
-    }
-    return result
-  }, [seed])
-
-  return (
-    <svg viewBox="0 0 112 28" className="h-7 w-28 text-zinc-800 dark:text-zinc-200" aria-hidden="true">
-      {bars.map((b, idx) => (
-        <rect key={idx} x={b.x} y="0" width={b.w} height="28" fill="currentColor" rx="0.5" />
-      ))}
-    </svg>
-  )
-}
 
 export function TicketStubCard({
   booking,
@@ -117,6 +98,7 @@ export function TicketStubCard({
             </p>
           </div>
 
+          <TicketActions booking={booking} />
           <div className="flex items-center gap-6 pt-1 font-mono text-xs">
             <div>
               <span className="text-[10px] uppercase text-zinc-500 block">Admit</span>
@@ -139,9 +121,7 @@ export function TicketStubCard({
             <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500">
               DIGITAL PASS
             </span>
-            <div className="mt-2">
-              <ProceduralBarcode seed={`${booking.id}-${ev.eventCode}`} />
-            </div>
+
           </div>
 
           {canCancel ? (
