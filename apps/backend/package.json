@@ -8,6 +8,7 @@
     "db": "prisma migrate deploy"
   },
   "dependencies": {
+    "@fastify/compress": "^9.4.2",
     "@fastify/cookie": "^11.1.5",
     "@fastify/rate-limit": "^10.3.0",
     "@nestjs/common": "^11",
