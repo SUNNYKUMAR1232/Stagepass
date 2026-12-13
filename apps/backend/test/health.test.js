@@ -38,3 +38,19 @@ integration('readiness connects to PostgreSQL', async () => {
   expect((await app.inject('/health/ready')).statusCode).toBe(200)
   await app.get(Database).user.count()
 })
+
+test('NanoVercel serves the production UI on the API port without exposing files outside dist', async () => {
+  const combined = await createApp({ serveWeb: true })
+  try {
+    await combined.init()
+    const home = await combined.inject('/')
+    expect(home.statusCode).toBe(200)
+    expect(home.headers['content-security-policy']).toContain("script-src 'self'")
+    const src = home.body.match(/src="(\/assets\/[^"]+\.js)"/)[1]
+    expect((await combined.inject(src)).headers['content-type']).toContain('javascript')
+    expect((await combined.inject('/package.json')).statusCode).toBe(404)
+    expect((await combined.inject('/api/events')).statusCode).toBe(401)
+  } finally {
+    await combined.close()
+  }
+})
