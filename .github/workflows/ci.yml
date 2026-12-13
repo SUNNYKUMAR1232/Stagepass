@@ -17,7 +17,8 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build and publish patched Caddy
         run: |
-          image=ghcr.io/${{ github.repository_owner }}/stagepass-caddy
+          owner=$(printf '%s' '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')
+          image=ghcr.io/$owner/stagepass-caddy
           docker build -f deploy/Caddy.Dockerfile -t "$image:${{ github.sha }}" -t "$image:latest" .
           docker push "$image:${{ github.sha }}"
           docker push "$image:latest"
