@@ -1,5 +1,16 @@
-import React, { useState, useEffect, useRef } from 'react'
-import { Ticket, Calendar, MapPin, Search, Sparkles, Flame, ArrowRight, RotateCcw, Clock } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import {
+  Ticket,
+  Calendar,
+  MapPin,
+  Search,
+  Pause,
+  Play,
+  Flame,
+  ArrowRight,
+  SlidersHorizontal,
+  Clock
+} from 'lucide-react'
 import {
   type Show,
   CATEGORY_META,
@@ -9,179 +20,117 @@ import {
   canBookEvent,
   formatEventDate
 } from '../../domain'
-import { useGsap } from '../../motion'
 import { cn, Button, Badge, Card, Input, Label, Progress } from '../../ui'
 
 export function FeaturedHero({
-  event,
+  events,
   onBook,
-  animateTrigger
+  suspended
 }: {
-  event: Show | undefined
-  onBook: () => void
-  animateTrigger: boolean
+  events: Show[]
+  onBook: (event: Show) => void
+  suspended: boolean
 }) {
-  const { gsap } = useGsap()
-  const heroRef = useRef<HTMLDivElement>(null)
+  const [selected, select] = useState<string>()
+  const [paused, pause] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [hover, setHover] = useState(false)
+  const [hidden, setHidden] = useState(document.hidden)
+  const index = Math.max(
+    0,
+    events.findIndex((item) => item.id === selected)
+  )
+  const event = events[index]
+  const multiple = events.length > 1
+  const playing = multiple && !paused && !hover && !hidden && !suspended
+  const next = events[(index + 1) % events.length]?.id
 
   useEffect(() => {
-    if (!gsap || !heroRef.current || !animateTrigger) return
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        '.js-hero-item',
-        { y: 24, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.65, stagger: 0.08, ease: 'power3.out' }
-      )
-      gsap.to('.js-hero-orb', {
-        y: -14,
-        x: 10,
-        scale: 1.06,
-        duration: 3.4,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut'
-      })
-    }, heroRef)
-    return () => ctx.revert()
-  }, [gsap, animateTrigger, event?.id])
+    const visibility = () => setHidden(document.hidden)
+    const motion = matchMedia('(prefers-reduced-motion: reduce)')
+    const reduce = () => {
+      if (motion.matches) pause(true)
+    }
+    document.addEventListener('visibilitychange', visibility)
+    motion.addEventListener('change', reduce)
+    return () => {
+      document.removeEventListener('visibilitychange', visibility)
+      motion.removeEventListener('change', reduce)
+    }
+  }, [])
 
   if (!event) return null
-
-  const meta = CATEGORY_META[event.category] || CATEGORY_META.concert
-  const dateInfo = formatEventDate(event.dateTime)
-  const bookable = canBookEvent(event)
-  const soldPct = Math.round(
-    ((event.totalSeats - event.seatsAvailable) / Math.max(event.totalSeats, 1)) * 100
-  )
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
-    if (!gsap || !heroRef.current) return
-    const rect = heroRef.current.getBoundingClientRect()
-    const rx = ((e.clientY - rect.top) / rect.height - 0.5) * -4
-    const ry = ((e.clientX - rect.left) / rect.width - 0.5) * 4
-    gsap.to(heroRef.current, {
-      rotateX: rx,
-      rotateY: ry,
-      transformPerspective: 900,
-      duration: 0.35,
-      ease: 'power2.out'
-    })
-  }
-
-  const handleMouseLeave = () => {
-    if (!gsap || !heroRef.current) return
-    gsap.to(heroRef.current, {
-      rotateX: 0,
-      rotateY: 0,
-      duration: 0.55,
-      ease: 'power3.out'
-    })
-  }
-
+  const date = formatEventDate(event.dateTime)
   return (
     <section
-      ref={heroRef}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      className="relative overflow-hidden rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111115] p-6 sm:p-8 lg:p-10 shadow-sm will-change-transform"
+      aria-label="Event highlights"
+      aria-roledescription={multiple ? 'carousel' : undefined}
+      className="spotlight"
+      data-playing={playing}
+      onFocus={(e) => {
+        if (e.target.matches(':focus-visible')) pause(true)
+      }}
     >
-      <div
-        className={cn(
-          'js-hero-orb pointer-events-none absolute -top-24 -right-16 h-72 w-72 rounded-full bg-gradient-to-br blur-3xl opacity-80',
-          meta.glow
-        )}
-      />
-
-      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <div className="lg:col-span-7 space-y-5">
-          <div className="js-hero-item flex flex-wrap items-center gap-2">
-            <Badge variant={meta.badge}>
-              <Sparkles className="h-3 w-3" />
-              Featured Spotlight
-            </Badge>
-            <Badge variant="outline" className="font-mono">
-              {event.eventCode}
-            </Badge>
-          </div>
-
-          <h1 className="js-hero-item text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold tracking-tight leading-[1.08]">
-            {event.name}
-          </h1>
-
-          <div className="js-hero-item flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-zinc-600 dark:text-zinc-400">
-            <span className="inline-flex items-center gap-1.5">
-              <Calendar className="h-4 w-4 text-violet-500" />
-              {dateInfo.full} &bull; {dateInfo.time}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin className="h-4 w-4 text-violet-500" />
-              {event.venue}
-            </span>
-          </div>
-
-          <div className="js-hero-item flex flex-wrap items-center gap-4 pt-1">
-            <Button size="lg" onClick={onBook} disabled={!bookable}>
-              {bookable ? (
-                <>
-                  Reserve Pass &bull; {formatPrice(event.ticketPrice)}
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              ) : isEventPast(event) ? (
-                'Event Ended'
-              ) : (
-                'Sold Out'
-              )}
-            </Button>
-            <span className="text-xs font-mono text-zinc-500">
-              {event.seatsAvailable} seats left &bull; Instant digital stub
-            </span>
+      <div className="spot-art" key={event.id}>
+        <EventCardMedia event={event} />
+      </div>
+      {multiple && (
+        <div className="spot-controls">
+          <button aria-label={paused ? 'Play slideshow' : 'Pause slideshow'} onClick={() => pause(!paused)}>
+            {paused ? <Play size={16} /> : <Pause size={16} />}
+          </button>
+          <span className="font-mono text-xs tabular-nums px-2">
+            {index + 1} / {events.length}
+          </span>
+        </div>
+      )}
+      <div className="spot-copy">
+        <div aria-live={playing ? 'off' : 'polite'} aria-atomic="true">
+          <div key={event.id} className="spot-details">
+            <p className="flex items-center gap-3 uppercase font-mono text-xs tracking-widest text-[#d8ff3e]">
+              <span className="h-px w-8 bg-current" />
+              {event.featured ? 'Featured' : 'Spotlight'} · {CATEGORY_META[event.category]?.label}
+            </p>
+            <h1 title={event.name}>{event.name}</h1>
+            <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-zinc-200">
+              <span className="flex items-center gap-2">
+                <Calendar size={16} />
+                {date.full} · {date.time}
+              </span>
+              <span className="flex min-w-0 items-center gap-2">
+                <MapPin size={16} className="shrink-0" />
+                <span className="truncate">{event.venue}</span>
+              </span>
+            </div>
           </div>
         </div>
-
-        <div className="lg:col-span-5 js-hero-item">
-          <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-950/75 p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-mono uppercase tracking-widest text-zinc-500">
-                Live Stage Capacity
-              </span>
-              <Badge variant={event.seatsAvailable <= 20 ? 'destructive' : 'success'}>
-                {event.seatsAvailable <= 20 ? (
-                  <>
-                    <Flame className="h-3 w-3" /> Almost Sold Out
-                  </>
-                ) : (
-                  'Open'
-                )}
-              </Badge>
-            </div>
-
-            <div className="flex items-baseline justify-between font-mono">
-              <div>
-                <span className="text-3xl font-bold tabular-nums">{event.seatsAvailable}</span>
-                <span className="text-xs text-zinc-500 ml-1.5">/ {event.totalSeats} seats</span>
-              </div>
-              <span className="text-xs font-semibold text-violet-600 dark:text-violet-400">
-                {soldPct}% booked
-              </span>
-            </div>
-
-            <Progress value={soldPct} indicatorClassName={meta.bar} />
-
-            <div className="grid grid-cols-2 gap-3 pt-1 text-xs font-mono">
-              <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-2.5 bg-white dark:bg-zinc-900/60">
-                <span className="text-[10px] uppercase text-zinc-500 block">Admission</span>
-                <span className="font-bold text-sm">{formatPrice(event.ticketPrice)}</span>
-              </div>
-              <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-2.5 bg-white dark:bg-zinc-900/60">
-                <span className="text-[10px] uppercase text-zinc-500 block">Date</span>
-                <span className="font-bold text-sm">
-                  {dateInfo.month} {dateInfo.day}
-                </span>
-              </div>
-            </div>
-          </div>
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <Button
+            size="lg"
+            onMouseEnter={() => setHover(true)}
+            onMouseLeave={() => setHover(false)}
+            disabled={!canBookEvent(event)}
+            onClick={() => onBook(event)}
+          >
+            {canBookEvent(event) ? (
+              <>
+                Reserve Pass · {formatPrice(event.ticketPrice)} <ArrowRight size={16} />
+              </>
+            ) : (
+              'Sold Out'
+            )}
+          </Button>
+          <span className="text-xs text-zinc-300">{event.seatsAvailable} seats left</span>
         </div>
       </div>
+      {multiple && (
+        <div aria-hidden="true" className="absolute bottom-0 flex w-full gap-1">
+          {events.map((item, i) => (
+            <span key={item.id} className="h-1 flex-1 bg-white/20">
+              {i === index && <span className="spot-timer" onAnimationEnd={() => select(next)} />}
+            </span>
+          ))}
+        </div>
+      )}
     </section>
   )
 }
@@ -199,6 +148,9 @@ export function FilterDock({
   maxAvailablePrice: number
   resultCount: number
 }) {
+  const [expanded, setExpanded] = useState(false)
+  const count =
+    Number(Boolean(filters.dateFrom || filters.dateTo)) + Number(filters.maxPrice < maxAvailablePrice)
   const categories = [
     { id: 'all', label: 'All Events' },
     { id: 'concert', label: 'Concert' },
@@ -215,42 +167,64 @@ export function FilterDock({
     filters.maxPrice < maxAvailablePrice
 
   return (
-    <Card className="p-4 sm:p-5 space-y-4">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+    <section aria-label="Find events" className="space-y-3">
+      <div className="flex items-center gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 size-4 text-zinc-500" />
           <Input
+            type="search"
             aria-label="Search events"
             value={filters.query}
             onChange={(e) => onChange({ ...filters, query: e.target.value })}
-            placeholder="Search by event name, venue, or code (e.g., STG-2026)..."
-            className="pl-9"
+            placeholder="Search by event or venue"
+            className="h-11! rounded-xl! pl-11! dark:bg-white/5!"
           />
         </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          {categories.map((cat) => {
-            const active = filters.category === cat.id
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => onChange({ ...filters, category: cat.id })}
-                className={cn(
-                  'rounded-full px-3 py-1.5 text-xs font-medium transition-all cursor-pointer',
-                  active
-                    ? 'bg-zinc-900 text-zinc-50 dark:bg-zinc-50 dark:text-zinc-950 shadow-sm'
-                    : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800/80 dark:text-zinc-300 dark:hover:bg-zinc-800'
-                )}
-              >
-                {cat.label}
-              </button>
-            )
-          })}
-        </div>
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls="event-options"
+          onClick={() => setExpanded(!expanded)}
+          className="flex h-11 items-center gap-2 rounded-xl border border-zinc-300 dark:border-white/15 px-4 text-sm font-medium cursor-pointer aria-expanded:bg-zinc-200 dark:aria-expanded:bg-white/10"
+        >
+          <SlidersHorizontal size={16} /> Filters{count > 0 && ` (${count})`}
+        </button>
       </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 pt-2 border-t border-zinc-200/70 dark:border-zinc-800/80 items-end">
+      <div className="flex items-center flex-wrap gap-x-5 border-b border-zinc-300 dark:border-white/10">
+        {categories.map((cat) => {
+          const active = filters.category === cat.id
+          return (
+            <button
+              key={cat.id}
+              aria-pressed={active}
+              type="button"
+              onClick={() => onChange({ ...filters, category: cat.id })}
+              className={cn(
+                'border-b-2 py-2.5 text-sm font-medium cursor-pointer',
+                active
+                  ? 'border-black dark:border-[#d8ff3e] dark:text-[#d8ff3e]'
+                  : 'border-transparent text-zinc-500 hover:border-zinc-400'
+              )}
+            >
+              {cat.label}
+            </button>
+          )
+        })}
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={onReset}
+            className="ml-auto py-2 text-sm underline underline-offset-4 cursor-pointer"
+          >
+            Reset
+          </button>
+        )}
+      </div>
+      <div
+        id="event-options"
+        hidden={!expanded}
+        className="grid sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end dark:scheme-dark"
+      >
         <div className="lg:col-span-3 space-y-1">
           <Label htmlFor="field-from-date">From Date</Label>
           <Input
@@ -271,7 +245,7 @@ export function FilterDock({
           />
         </div>
 
-        <div className="lg:col-span-4 space-y-1.5">
+        <div className="sm:col-span-2 lg:col-span-4 space-y-1.5">
           <div className="flex items-center justify-between text-xs">
             <Label htmlFor="field-max-ticket-price">Max Ticket Price</Label>
             <span className="font-mono font-semibold tabular-nums">{formatPrice(filters.maxPrice)}</span>
@@ -284,19 +258,15 @@ export function FilterDock({
             step={0.01}
             value={filters.maxPrice}
             onChange={(e) => onChange({ ...filters, maxPrice: Number(e.target.value) })}
-            className="w-full accent-violet-500 cursor-pointer"
+            className="w-full accent-zinc-900 dark:accent-[#d8ff3e] cursor-pointer"
           />
         </div>
 
         <div className="lg:col-span-2 flex items-center justify-between lg:justify-end gap-2">
           <span className="text-xs font-mono text-zinc-500">{resultCount} shown</span>
-          <Button variant="ghost" size="sm" onClick={onReset} disabled={!hasActiveFilters}>
-            <RotateCcw className="h-3.5 w-3.5" />
-            Reset
-          </Button>
         </div>
       </div>
-    </Card>
+    </section>
   )
 }
 
@@ -304,21 +274,21 @@ export function FilterDock({
  * Self-contained 16:9 atmospheric stage artwork per category (with optional imageUrl support).
  * Guarantees zero broken images while delivering a concert-poster visual header.
  */
-export function EventCardMedia({ event }: { event: Show & { imageUrl?: string } }) {
+export function EventCardMedia({ event }: { event: Show & { imageUrl?: string | null } }) {
+  const uid = React.useId()
   const [imgFailed, setImgFailed] = useState(false)
 
   if (event.imageUrl && !imgFailed) {
     return (
       <img
         src={event.imageUrl}
+        decoding="async"
         alt={event.name}
         onError={() => setImgFailed(true)}
         className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
       />
     )
   }
-
-  const uid = `art-${event.id}`
 
   if (event.category === 'conference') {
     return (
@@ -502,7 +472,13 @@ export function EventCardMedia({ event }: { event: Show & { imageUrl?: string } 
   )
 }
 
-export function EventCard({ event, onBook }: { event: Show; onBook: () => void }) {
+export const EventCard = React.memo(function EventCard({
+  event,
+  onBook
+}: {
+  event: Show
+  onBook: (event: Show) => void
+}) {
   const meta = CATEGORY_META[event.category] || CATEGORY_META.concert
   const dateInfo = formatEventDate(event.dateTime)
   const past = isEventPast(event)
@@ -514,7 +490,7 @@ export function EventCard({ event, onBook }: { event: Show; onBook: () => void }
   return (
     <Card
       className={cn(
-        'js-event-card group flex flex-col overflow-hidden transition-all duration-200',
+        'js-event-card group flex flex-col overflow-hidden transition-[translate,border-color,box-shadow] duration-200',
         bookable
           ? 'hover:-translate-y-1 hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-lg'
           : 'opacity-75'
@@ -607,7 +583,7 @@ export function EventCard({ event, onBook }: { event: Show; onBook: () => void }
               </span>
             </div>
 
-            <Button size="sm" onClick={onBook} disabled={!bookable}>
+            <Button size="sm" onClick={() => onBook(event)} disabled={!bookable}>
               {bookable ? (
                 <>
                   <Ticket className="h-3.5 w-3.5" />
@@ -624,4 +600,4 @@ export function EventCard({ event, onBook }: { event: Show; onBook: () => void }
       </div>
     </Card>
   )
-}
+})

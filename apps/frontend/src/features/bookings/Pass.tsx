@@ -1,28 +1,8 @@
-import React, { useEffect, useMemo, useRef } from 'react'
-import { Calendar, MapPin } from 'lucide-react'
+import React, { useId, useLayoutEffect, useRef, useState } from 'react'
+import { Calendar, MapPin, ChevronDown, CircleCheck, CircleX, Ticket } from 'lucide-react'
 import { type Pass, CATEGORY_META, formatPrice, formatEventDate } from '../../domain'
 import { useGsap } from '../../motion'
-import { cn, Button, Badge, Card } from '../../ui'
-
-export function ProceduralBarcode({ seed }: { seed: string }) {
-  const bars = useMemo(() => {
-    const str = String(seed || 'STG')
-    const result = []
-    for (let i = 0; i < 28; i++) {
-      const code = str.charCodeAt(i % str.length) + i * 17
-      result.push({ x: i * 4, w: code % 3 === 0 ? 2.5 : 1.3 })
-    }
-    return result
-  }, [seed])
-
-  return (
-    <svg viewBox="0 0 112 28" className="h-7 w-28 text-zinc-800 dark:text-zinc-200" aria-hidden="true">
-      {bars.map((b, idx) => (
-        <rect key={idx} x={b.x} y="0" width={b.w} height="28" fill="currentColor" rx="0.5" />
-      ))}
-    </svg>
-  )
-}
+import { TicketActions } from './TicketActions'
 
 export function TicketStubCard({
   booking,
@@ -34,132 +14,148 @@ export function TicketStubCard({
   onCancel: () => void
 }) {
   const { gsap } = useGsap()
-  const cardRef = useRef<HTMLDivElement>(null)
-  const stampRef = useRef<HTMLDivElement>(null)
-  const prevStatusRef = useRef(booking.status)
-
+  const [expanded, setExpanded] = useState(false)
+  const receipt = useRef<HTMLDivElement>(null)
+  const stamp = useRef<HTMLSpanElement>(null)
+  const receiptId = useId()
   const ev = booking.eventSnapshot
-  const meta = CATEGORY_META[ev.category] || CATEGORY_META.concert
-  const dateInfo = formatEventDate(ev.dateTime)
-  const isCancelled = booking.status === 'cancelled'
+  const date = formatEventDate(ev.dateTime)
+  const cancelled = booking.status === 'cancelled'
+  const previous = useRef(cancelled)
 
-  useEffect(() => {
-    const justCancelled = prevStatusRef.current !== 'cancelled' && booking.status === 'cancelled'
-    prevStatusRef.current = booking.status
-
-    if (!justCancelled || !gsap || !stampRef.current || !cardRef.current) return
-
+  useLayoutEffect(() => {
+    const panel = receipt.current
+    if (!panel || !gsap || !expanded) return
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline()
-      tl.fromTo(
-        stampRef.current,
-        { scale: 2.8, opacity: 0, rotation: -26 },
-        { scale: 1, opacity: 1, rotation: -12, duration: 0.32, ease: 'expo.in' }
-      ).to(cardRef.current, {
-        keyframes: [
-          { x: -3, y: 2, duration: 0.04 },
-          { x: 3, y: -2, duration: 0.04 },
-          { x: -2, y: 1, duration: 0.04 },
-          { x: 0, y: 0, duration: 0.05 }
-        ]
-      })
-    }, cardRef)
-
+      gsap.fromTo(
+        panel,
+        { height: 0, opacity: 0 },
+        {
+          height: 'auto',
+          opacity: 1,
+          duration: 0.32,
+          ease: 'power3.out'
+        }
+      )
+    }, panel)
     return () => ctx.revert()
-  }, [booking.status, gsap])
+  }, [expanded, gsap])
+
+  useLayoutEffect(() => {
+    const changed = cancelled !== previous.current
+    previous.current = cancelled
+    if (!gsap || !changed || !stamp.current) return
+    const ink = stamp.current
+    const press = gsap
+      .timeline()
+      .fromTo(
+        ink,
+        { scale: 2.1, rotation: -24, opacity: 0, y: -28 },
+        { scale: 0.92, rotation: -11, opacity: 1, y: 2, duration: 0.24, ease: 'power3.in' }
+      )
+      .addLabel('impact')
+      .to(ink, { scale: 1, y: 0, rotation: -12, duration: 0.36, ease: 'back.out(2.7)' })
+      .fromTo(
+        ink.querySelector('.stamp-echo'),
+        { scale: 1, opacity: 0.8 },
+        { scale: 1.35, opacity: 0, duration: 0.38, ease: 'power2.out' },
+        'impact'
+      )
+    return () => {
+      press.revert()
+    }
+  }, [cancelled, gsap])
 
   return (
-    <div ref={cardRef} className="js-ticket-stub">
-      <Card
-        className={cn(
-          'relative overflow-hidden flex flex-col sm:flex-row transition-all duration-200',
-          !isCancelled && 'hover:border-zinc-300 dark:hover:border-zinc-700 hover:shadow-md',
-          isCancelled && 'border-red-400'
-        )}
-      >
-        {!isCancelled && (
-          <div className="pointer-events-none absolute inset-0 opacity-0 hover:opacity-100 transition-opacity duration-500 bg-gradient-to-tr from-transparent via-white/5 to-transparent" />
-        )}
-
-        {isCancelled && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-            <span
-              ref={stampRef}
-              className="-rotate-12 border-2 border-red-500/70 bg-red-500/5 text-red-800 dark:text-red-300 px-4 py-1 text-xl font-mono font-black tracking-[0.25em] uppercase rounded shadow-sm"
+    <article
+      className="js-ticket-stub wallet-pass relative"
+      data-category={ev.category}
+      data-cancelled={cancelled}
+    >
+      {cancelled && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
+        >
+          <span ref={stamp} className="cancel-stamp">
+            <span className="stamp-echo" />
+            <span className="stamp-ink">CANCELLED</span>
+          </span>
+        </div>
+      )}
+      <div className="pass-date" aria-hidden="true">
+        <span>{date.month}</span>
+        <strong>{date.day}</strong>
+        <Ticket size={24} className="mt-auto -rotate-12" />
+      </div>
+      <div className="min-w-0 p-4 sm:p-6 flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-mono text-xs tracking-widest uppercase text-zinc-500">
+            {CATEGORY_META[ev.category]?.label ?? ev.category}
+          </span>
+          <span role="status" className="pass-status">
+            {cancelled ? (
+              <>
+                <CircleX size={14} /> Cancelled
+              </>
+            ) : (
+              <>
+                <CircleCheck size={14} /> Confirmed
+              </>
+            )}
+          </span>
+        </div>
+        <div className="space-y-2">
+          <h3 className="text-xl sm:text-2xl font-bold leading-tight tracking-tight">{ev.name}</h3>
+          <p className="flex items-start gap-2 text-sm">
+            <Calendar size={15} className="mt-0.5 shrink-0" />
+            <time dateTime={ev.dateTime}>
+              {date.full} · {date.time}
+            </time>
+          </p>
+          <p className="flex items-start gap-2 text-sm text-zinc-500">
+            <MapPin size={15} className="mt-0.5 shrink-0" />
+            {ev.venue}
+          </p>
+        </div>
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span>
+            {booking.tickets} {booking.tickets === 1 ? 'pass' : 'passes'}
+          </span>
+          <strong className="text-base tabular-nums">{formatPrice(booking.totalPrice)} total</strong>
+        </div>
+        <TicketActions booking={booking} />
+        <div className="border-t border-dashed border-zinc-300 dark:border-white/20">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 pt-2 text-sm">
+            <button
+              className="inline-flex items-center gap-1 py-2 font-medium cursor-pointer hover:underline"
+              aria-controls={receiptId}
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
             >
-              CANCELLED
-            </span>
+              Booking details <ChevronDown size={16} className={expanded ? 'rotate-180' : ''} />
+            </button>
+            {canCancel ? (
+              <button
+                className="text-red-700 dark:text-red-300 cursor-pointer py-2 hover:underline"
+                onClick={onCancel}
+              >
+                Cancel Pass
+              </button>
+            ) : (
+              <span className="text-xs text-zinc-500">{cancelled ? 'Seats Returned' : 'Event Started'}</span>
+            )}
           </div>
-        )}
-
-        <div className={cn('w-full h-1.5 sm:w-1.5 sm:h-auto shrink-0', meta.strip)} />
-
-        <div className="flex-1 p-5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Badge variant={meta.badge}>{meta.label}</Badge>
-              <span className="text-[11px] font-mono text-zinc-500">{ev.eventCode}</span>
-            </div>
-            <Badge variant={isCancelled ? 'destructive' : 'success'}>
-              {isCancelled ? 'Cancelled' : 'Confirmed'}
-            </Badge>
-          </div>
-
-          <div>
-            <h3 className="font-semibold text-base leading-snug">{ev.name}</h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 flex items-center gap-1.5">
-              <MapPin className="h-3.5 w-3.5 shrink-0" />
-              {ev.venue}
-            </p>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 flex items-center gap-1.5">
-              <Calendar className="h-3.5 w-3.5 shrink-0" />
-              {dateInfo.full} &bull; {dateInfo.time}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-6 pt-1 font-mono text-xs">
-            <div>
-              <span className="text-[10px] uppercase text-zinc-500 block">Admit</span>
-              <span className="font-bold text-sm">{booking.tickets}</span>
-            </div>
-            <div>
-              <span className="text-[10px] uppercase text-zinc-500 block">Total Paid</span>
-              <span className="font-bold text-sm tabular-nums">{formatPrice(booking.totalPrice)}</span>
-            </div>
-            <div>
-              <span className="text-[10px] uppercase text-zinc-500 block">Booking ID</span>
-              <span className="font-semibold break-all">{booking.id.toUpperCase()}</span>
-            </div>
+          <div id={receiptId} ref={receipt} hidden={!expanded} className="overflow-hidden">
+            <dl className="mt-2 rounded-xl bg-black/5 dark:bg-white/5 p-4 text-xs">
+              <dt className="text-zinc-500">Booking ID</dt>
+              <dd className="mt-1 font-mono select-all">{booking.id}</dd>
+              <dt className="mt-3 text-zinc-500">Event code</dt>
+              <dd className="mt-1 font-mono select-all">{ev.eventCode}</dd>
+            </dl>
           </div>
         </div>
-
-        {/* Perforated Stub Right Panel */}
-        <div className="sm:w-44 border-t sm:border-t-0 sm:border-l border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50/70 dark:bg-zinc-950/60 p-4 flex flex-col items-center justify-between gap-3">
-          <div className="text-center">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500">
-              DIGITAL PASS
-            </span>
-            <div className="mt-2">
-              <ProceduralBarcode seed={`${booking.id}-${ev.eventCode}`} />
-            </div>
-          </div>
-
-          {canCancel ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onCancel}
-              className="w-full text-red-600 dark:text-red-400 hover:bg-red-500/10 border-red-500/30"
-            >
-              Cancel Pass
-            </Button>
-          ) : (
-            <span className="text-center text-[10px] font-mono uppercase tracking-wider text-zinc-500 py-1">
-              {isCancelled ? 'Seats Returned' : 'Event Started'}
-            </span>
-          )}
-        </div>
-      </Card>
-    </div>
+      </div>
+    </article>
   )
 }

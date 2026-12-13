@@ -59,6 +59,7 @@ integration('authentication', () => {
     const login = await post('login', credentials)
     expect(login.statusCode).toBe(200)
     const token = login.json().accessToken
+    expect(login.json().user).toEqual({ id: registration.json().id, name: 'Test', email, role: 'USER' })
     expect((await get('me', token + 'bad')).statusCode).toBe(401)
     expect((await get('me', token)).json().email).toBe(email)
     expect((await get('admin', token)).statusCode).toBe(403)
@@ -66,7 +67,16 @@ integration('authentication', () => {
     expect((await summary()).statusCode).toBe(403)
     await db.user.update({ where: { email }, data: { role: 'ADMIN' } })
     expect((await get('admin', token)).statusCode).toBe(200)
-    expect((await summary()).json()).toMatchObject({ confirmedBookings: expect.any(Number), grossMinor: expect.any(String) })
+    const report = (await summary()).json()
+    expect(report).toMatchObject({ confirmedBookings: expect.any(Number), grossMinor: expect.any(String) })
+    expect(report.daily).toHaveLength(30)
+    expect(report.daily[0]).toMatchObject({
+      day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      grossMinor: expect.stringMatching(/^\d+$/),
+      bookings: expect.any(Number), tickets: expect.any(Number), cancelled: expect.any(Number)
+    })
+    expect(report.daily[0].day < report.daily[29].day).toBe(true)
+    expect(report.topEvents.length).toBeLessThanOrEqual(5)
     const cookie = login.headers['set-cookie'].split(';')[0]
     expect(login.cookies[0]).toMatchObject({ httpOnly: true, secure: true })
     expect((await post('refresh', {}, { cookie, origin: 'https://other.example' })).statusCode).toBe(403)
@@ -75,6 +85,7 @@ integration('authentication', () => {
     const results = await Promise.all([1, 2].map(() => post('refresh', {}, { cookie, 'x-stagepass-user': owner })))
     expect(results.map(r => r.statusCode).sort()).toEqual([200, 401])
     const next = results.find(r => r.statusCode === 200)
+    expect(next.json().user).toEqual({ id: owner, name: 'Test', email, role: 'ADMIN' })
     const headers = { cookie: next.headers['set-cookie'].split(';')[0] }
     expect((await post('logout', {}, headers)).statusCode).toBe(204)
     expect((await get('me', next.json().accessToken)).statusCode).toBe(401)

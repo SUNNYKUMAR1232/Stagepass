@@ -25,6 +25,40 @@ export function EventFormModal({
     seatsAvailable: 100
   })
   const [error, setError] = useState('')
+  const [imageProcessing, setImageProcessing] = useState(false)
+
+  const readImage = (file: File) => {
+    if (!file.type.startsWith('image/')) return setError('Choose an image file.')
+    if (file.size > 8_000_000) return setError('Image must be 8 MB or smaller.')
+    setImageProcessing(true)
+    setError('')
+    const reader = new FileReader()
+    reader.onerror = () => {
+      setImageProcessing(false)
+      setError('Could not read this image. Try another file.')
+    }
+    reader.onload = () => {
+      const image = new Image()
+      image.onerror = () => {
+        setImageProcessing(false)
+        setError('Could not decode this image. Try a PNG or JPEG.')
+      }
+      image.onload = () => {
+        const scale = Math.min(1, 480 / image.width)
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.round(image.width * scale)
+        canvas.height = Math.round(image.height * scale)
+        canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height)
+        const compressed = canvas.toDataURL('image/jpeg', 0.45)
+        setImageProcessing(false)
+        if (compressed.length > 80_000) return setError('Image is still too large. Choose a smaller image.')
+        setForm((current) => ({ ...current, imageUrl: compressed }))
+        setError('')
+      }
+      image.src = String(reader.result)
+    }
+    reader.readAsDataURL(file)
+  }
 
   useEffect(() => {
     if (initialEvent) {
@@ -49,6 +83,7 @@ export function EventFormModal({
       })
     }
     setError('')
+    setImageProcessing(false)
   }, [initialEvent, open])
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -106,6 +141,20 @@ export function EventFormModal({
             placeholder="Synthwave Nights Live"
             required
           />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="field-event-image">Event Image</Label>
+          <Input
+            id="field-event-image"
+            type="file"
+            accept="image/*"
+            onChange={(e) => e.target.files?.[0] && readImage(e.target.files[0])}
+          />
+          {imageProcessing && <p className="text-xs text-zinc-500">Optimizing image…</p>}
+          {form.imageUrl && (
+            <img src={form.imageUrl} alt="Event preview" className="h-32 w-full rounded-lg object-cover" />
+          )}
         </div>
 
         <div className="space-y-1">
@@ -166,7 +215,9 @@ export function EventFormModal({
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit">{initialEvent ? 'Save Changes' : 'Publish Event'}</Button>
+          <Button type="submit" disabled={imageProcessing}>
+            {initialEvent ? 'Save Changes' : 'Publish Event'}
+          </Button>
         </div>
       </form>
     </Dialog>

@@ -2,7 +2,9 @@ import { gsap as gsapInstance } from 'gsap'
 import { useState, useEffect } from 'react'
 
 export function useGsap() {
-  const [reducedMotion, setReducedMotion] = useState(false)
+  const [reducedMotion, setReducedMotion] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
 
   useEffect(() => {
     if (typeof window === 'undefined') return
